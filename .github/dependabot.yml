@@ -1,0 +1,29 @@
+version: 2
+
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      gtk-rs:
+        patterns:
+          - "gtk4*"
+          - "gdk4*"
+          - "gsk4*"
+          - "glib*"
+          - "gio*"
+          - "pango*"
+          - "cairo*"
+          - "graphene*"
+
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/*
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci(deps)
