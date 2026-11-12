@@ -34,6 +34,6 @@ repos:
         name: cargo clippy
         entry: cargo clippy --workspace --all-targets --locked -- -D warnings
         language: system
-        types: [rust]
+        files: (\.rs|Cargo\.toml|Cargo\.lock)$
         pass_filenames: false
         stages: [pre-push]
