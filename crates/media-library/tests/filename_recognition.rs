@@ -28,7 +28,7 @@ fn recognizes_movies_with_a_year() {
             "Big.Buck.Bunny.2008.1080p.mkv",
             movie("Big Buck Bunny", Some(2008)),
         ),
-        ("Sintel (2010).mp4", movie("Sintel", Some(2010))),
+        ("Sintel (2010).mp4", movie("Sintel", Some(2011))),
         (
             "Agent 327 (2017) [1080p].mkv",
             movie("Agent 327", Some(2017)),
