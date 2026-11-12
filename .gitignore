@@ -1,0 +1,34 @@
+# Build output
+/target/
+
+# Local environment: copy .env.example to .env
+.env
+.env.*
+!.env.example
+
+# Media never goes in the repository: the demo library is downloaded by a script
+/media/
+*.mkv
+*.mp4
+*.webm
+*.avi
+*.mov
+*.mp3
+*.flac
+*.ogg
+*.opus
+*.m4a
+*.wav
+
+# Packaging output
+/dist/
+/.flatpak-builder/
+*.flatpak
+*.AppImage
+*.deb
+
+# Editors and OS files
+.idea/
+.vscode/
+*.swp
+.DS_Store

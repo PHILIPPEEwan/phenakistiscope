@@ -1,0 +1,10 @@
+[package]
+name = "phenakistiscope"
+description = "A media center for the living room, controlled from a phone"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
