@@ -8,14 +8,32 @@ A media center for the living room. It organises your films, series and music, p
 
 ## Requirements
 
-- Linux
+- Linux, with OpenGL graphics drivers
 - Rust, installed with [rustup](https://rustup.rs). The exact version is pinned in [`rust-toolchain.toml`](rust-toolchain.toml) and installed automatically the first time you run `cargo`.
+- GTK 4.12 or later and libmpv, with their development files:
+
+  ```sh
+  # Fedora
+  sudo dnf install gtk4-devel mpv-devel
+  # Debian, Ubuntu
+  sudo apt install libgtk-4-dev libmpv-dev
+  ```
 
 ## Build and run
 
+For now the app plays a single video fullscreen:
+
 ```sh
-cargo run -p phenakistiscope
+cargo run -p phenakistiscope -- path/to/video.mkv
 ```
+
+| Key | Action |
+| --- | --- |
+| Space, Enter | Play / pause |
+| Left, Right | Seek 10 s back / forward |
+| Down, Up | Seek 1 min back / forward |
+| F11 | Toggle fullscreen |
+| Escape, Backspace | Quit |
 
 ## Tests
 
