@@ -1,0 +1,18 @@
+name: Set up build environment
+description: Installs the system libraries and the pinned Rust toolchain, and restores the Cargo cache.
+
+runs:
+  using: composite
+  steps:
+    - name: Install system libraries
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends libgtk-4-dev libmpv-dev
+
+    - name: Install Rust toolchain from rust-toolchain.toml
+      shell: bash
+      run: rustup toolchain install
+
+    - name: Restore Cargo cache
+      uses: Swatinem/rust-cache@v2

@@ -1,19 +1,49 @@
 # Phenakistiscope
 
+[![CI](https://github.com/EpitechPGE3-2026/G-PRO-500-PAR-5-1-professionalwork-49/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/EpitechPGE3-2026/G-PRO-500-PAR-5-1-professionalwork-49/actions/workflows/ci.yml)
+
 A media center for the living room. It organises your films, series and music, plays them on the TV, and is controlled from your phone's browser, with nothing to install on the phone.
 
 > **Status:** early development. Nothing here is ready for everyday use yet.
 
 ## Requirements
 
-- Linux
+- Linux, with OpenGL graphics drivers
 - Rust, installed with [rustup](https://rustup.rs). The exact version is pinned in [`rust-toolchain.toml`](rust-toolchain.toml) and installed automatically the first time you run `cargo`.
+- GTK 4.12 or later and libmpv, with their development files:
+
+  ```sh
+  # Fedora
+  sudo dnf install gtk4-devel mpv-devel
+  # Debian, Ubuntu
+  sudo apt install libgtk-4-dev libmpv-dev
+  ```
 
 ## Build and run
 
+For now the app plays a single video fullscreen:
+
 ```sh
-cargo run -p phenakistiscope
+cargo run -p phenakistiscope -- path/to/video.mkv
 ```
+
+| Key | Action |
+| --- | --- |
+| Space, Enter | Play / pause |
+| Left, Right | Seek 10 s back / forward |
+| Down, Up | Seek 1 min back / forward |
+| F11 | Toggle fullscreen |
+| Escape, Backspace | Quit |
+
+## Tests
+
+Run every test with one command:
+
+```sh
+make test
+```
+
+`make check` runs the linters and the tests, which is what CI checks on every pull request. See [CI/CD pipeline](docs/technical/ci-cd.md) for details.
 
 ## Development setup
 
