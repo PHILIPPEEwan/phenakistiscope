@@ -1,0 +1,25 @@
+name: Task
+description: Work that is neither a feature nor a bug, such as docs, tooling, setup or project management.
+labels: [chore]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Once the issue is created, change the type label to `docs` or `ci` if that fits better, then add an area label and a milestone.
+
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: What this task unblocks, or the requirement it answers.
+    validations:
+      required: true
+
+  - type: textarea
+    id: done-when
+    attributes:
+      label: Done when
+      value: |
+        - [ ]
+    validations:
+      required: true

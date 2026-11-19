@@ -1,0 +1,43 @@
+name: Feature
+description: Something new that users of the TV app, the phone remote or extensions can do.
+labels: [feat]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Once the issue is created, add an area label (`library`, `playback`, `remote`, `extensions`, `ui` or `infra`) and a milestone.
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What
+      description: What the user can do once this is done, described from their point of view.
+    validations:
+      required: true
+
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: The user need, or the part of the project brief it comes from, for example "part 02-D".
+    validations:
+      required: true
+
+  - type: textarea
+    id: accessibility
+    attributes:
+      label: Accessibility
+      description: How it works with the keyboard only, with Orca on the TV, and with VoiceOver or TalkBack on the remote. Write "None" if it has no interface.
+    validations:
+      required: true
+
+  - type: textarea
+    id: done-when
+    attributes:
+      label: Done when
+      value: |
+        - [ ]
+        - [ ] Tests cover the new behaviour.
+        - [ ] The user or technical docs are updated.
+    validations:
+      required: true
