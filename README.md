@@ -66,7 +66,7 @@ To run every check on all files: `pre-commit run --all-files`.
 
 ## Contributing
 
-Every change goes through a pull request linked to an issue and reviewed by the other team member. Contribution guidelines will live in `CONTRIBUTING.md`.
+Every change goes through a pull request linked to an issue and reviewed by the other team member. See [CONTRIBUTING.md](CONTRIBUTING.md) for the full process.
 
 ## License
 
