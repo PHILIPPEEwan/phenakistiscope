@@ -1,0 +1,54 @@
+name: Bug report
+description: Something doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Once the issue is created, add an area label (`library`, `playback`, `remote`, `extensions`, `ui` or `infra`) and a milestone.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest set of steps that shows the bug.
+      placeholder: |
+        1. Run `cargo run -p phenakistiscope -- video.mkv`
+        2. Press Right twice
+        3. ...
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Distribution, session type (Wayland or X11), and the version or commit you ran.
+      placeholder: Fedora 44, Wayland, commit 1a2b3c4
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: The app's output with `RUST_LOG=debug`, if it helps. Remove any token or password first.
+      render: text
+
+  - type: textarea
+    id: done-when
+    attributes:
+      label: Done when
+      value: |
+        - [ ] The steps above no longer reproduce the bug.
+        - [ ] A test covers the case, and fails without the fix.
+    validations:
+      required: true
