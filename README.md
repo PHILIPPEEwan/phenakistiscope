@@ -6,7 +6,9 @@ A media center for the living room. It organises your films, series and music, p
 
 > **Status:** early development. Today the app plays one video fullscreen, with remote-style keys. The media library, the phone remote and extensions are being built: see [What works today](#what-works-today).
 
-![A film playing fullscreen in Phenakistiscope, with the playback status drawn over the video](docs/images/playback-spike.png)
+![A film playing fullscreen in Phenakistiscope, with the playback status drawn over the video](docs/images/playback-spike.webp)
+
+*The Sintel trailer playing in Phenakistiscope. Sintel © Blender Foundation, [durian.blender.org](https://durian.blender.org), under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).*
 
 ## What works today
 
