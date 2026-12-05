@@ -33,7 +33,7 @@ The [project board](https://github.com/orgs/EpitechPGE3-2026/projects/603) track
   sudo apt install build-essential pkg-config libgtk-4-dev libmpv-dev
   ```
 
-- **Rust**, installed with [rustup](https://rustup.rs). The exact version is pinned in [`rust-toolchain.toml`](rust-toolchain.toml), and rustup installs it automatically the first time you run `cargo` in the repository.
+- **Rust**, installed with [rustup](https://rustup.rs). The exact version is pinned in [`rust-toolchain.toml`](rust-toolchain.toml), and rustup installs it automatically the first time you run `cargo` in the repository. Don't install your distribution's `cargo` or `rustc` package instead: it is older than the pinned version, and the build fails.
 
 ## Install
 
