@@ -4,28 +4,74 @@
 
 A media center for the living room. It organises your films, series and music, plays them on the TV, and is controlled from your phone's browser, with nothing to install on the phone.
 
-> **Status:** early development. Nothing here is ready for everyday use yet.
+> **Status:** early development. Today the app plays one video fullscreen, with remote-style keys. The media library, the phone remote and extensions are being built: see [What works today](#what-works-today).
+
+![A film playing fullscreen in Phenakistiscope, with the playback status drawn over the video](docs/images/playback-spike.png)
+
+## What works today
+
+| Part | State | Planned for |
+| --- | --- | --- |
+| Playback of a video file through libmpv, fullscreen, with keyboard controls | Works | |
+| Recognition of films and episodes from file names | Works, with tests | |
+| Media library: scanning folders and network shares, metadata, offline cache | Planned | Suivi 2 |
+| Linux package (Flatpak) built by CI | Planned | Suivi 2 |
+| Phone remote and pairing | Planned | Suivi 3 |
+| Extensions | Planned | Suivi 3 |
+
+The [project board](https://github.com/orgs/EpitechPGE3-2026/projects/603) tracks every task.
 
 ## Requirements
 
-- Linux, with OpenGL graphics drivers
-- Rust, installed with [rustup](https://rustup.rs). The exact version is pinned in [`rust-toolchain.toml`](rust-toolchain.toml) and installed automatically the first time you run `cargo`.
-- GTK 4.12 or later and libmpv, with their development files:
+- **Linux**, with OpenGL graphics drivers. We develop on Fedora 44, and CI builds on Ubuntu 26.04.
+- **GTK 4.12 or later and libmpv**, with their development files, plus a C compiler and `pkg-config`. Fedora 40 or later and Ubuntu 24.04 or later ship a recent enough GTK.
 
   ```sh
   # Fedora
-  sudo dnf install gtk4-devel mpv-devel
+  sudo dnf install gcc pkgconf-pkg-config gtk4-devel mpv-devel
   # Debian, Ubuntu
-  sudo apt install libgtk-4-dev libmpv-dev
+  sudo apt install build-essential pkg-config libgtk-4-dev libmpv-dev
   ```
 
-## Build and run
+- **Rust**, installed with [rustup](https://rustup.rs). The exact version is pinned in [`rust-toolchain.toml`](rust-toolchain.toml), and rustup installs it automatically the first time you run `cargo` in the repository.
 
-For now the app plays a single video fullscreen:
+## Install
+
+There is no package yet: the Flatpak built by CI comes with Suivi 2. Until then, build from source.
+
+1. Install the [requirements](#requirements) above. To install Rust:
+
+   ```sh
+   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+   ```
+
+2. Clone the repository:
+
+   ```sh
+   git clone https://github.com/EpitechPGE3-2026/G-PRO-500-PAR-5-1-professionalwork-49.git phenakistiscope
+   cd phenakistiscope
+   ```
+
+3. Build the app:
+
+   ```sh
+   cargo build --release
+   ```
+
+   The first build downloads the pinned Rust version and every dependency, and takes a few minutes. The app is then at `target/release/phenakistiscope`.
+
+There is nothing to configure yet. Later, metadata fetching will need a TheMovieDB token: copy [`.env.example`](.env.example) to `.env` and fill it in, as the comments in that file explain. Never commit `.env`.
+
+## Run
+
+For now, the app plays a single video fullscreen. Any MP4, MKV or WebM file works. To try it with a free film, download the Sintel trailer (Blender Foundation, CC BY 3.0):
 
 ```sh
-cargo run -p phenakistiscope -- path/to/video.mkv
+curl -LO https://download.blender.org/durian/trailer/sintel_trailer-480p.mp4
+./target/release/phenakistiscope sintel_trailer-480p.mp4
 ```
+
+During development, `cargo run -p phenakistiscope -- path/to/video.mkv` builds and runs in one step.
 
 | Key | Action |
 | --- | --- |
@@ -34,6 +80,8 @@ cargo run -p phenakistiscope -- path/to/video.mkv
 | Down, Up | Seek 1 min back / forward |
 | F11 | Toggle fullscreen |
 | Escape, Backspace | Quit |
+
+A script that downloads a full legal demo library (films, a series and music, with their licenses) comes with Suivi 2.
 
 ## Tests
 
@@ -64,9 +112,21 @@ The hooks then run automatically:
 
 To run every check on all files: `pre-commit run --all-files`.
 
+## Documentation
+
+The full documentation lives in [`docs/`](docs/README.md):
+
+| For | Where |
+| --- | --- |
+| People who use the media center and the phone remote | [User guide](docs/user/README.md) |
+| Developers who write an extension | [Extension developer guide](docs/extensions/README.md) |
+| Developers who work on Phenakistiscope | [Architecture](docs/technical/architecture.md), [CI/CD pipeline](docs/technical/ci-cd.md), and the [architecture decision records](docs/adr/) |
+
 ## Contributing
 
-Every change goes through a pull request linked to an issue and reviewed by the other team member. See [CONTRIBUTING.md](CONTRIBUTING.md) for the full process.
+Every change goes through a pull request linked to an issue and reviewed by the other team member. See [CONTRIBUTING.md](CONTRIBUTING.md) for the full process, and [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
+
+By taking part, you agree to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## License
 
