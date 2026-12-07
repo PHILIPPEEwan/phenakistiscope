@@ -305,10 +305,22 @@ fn show_playback(
     let status_label = status_label.downgrade();
     glib::spawn_future_local(async move {
         let mut status = PlaybackStatus::default();
+        let mut covered = None;
         while events_ready.recv().await.is_ok() {
             let ended = player.process_events(&mut status);
             if let Some(label) = status_label.upgrade() {
                 label.set_text(&status.summary());
+                // The label sits on the video: subtitles under it would be
+                // dimmed by its background. Its share of the height changes
+                // with the window, as when going fullscreen.
+                if let Some(share) = covered_share(&label)
+                    && covered != Some(share)
+                {
+                    covered = Some(share);
+                    if let Err(error) = player.keep_subtitles_above(share) {
+                        log::warn!("cannot move the subtitles: {error}");
+                    }
+                }
             }
             menu.update(&status.tracks, status.subtitles);
             if let Some(end) = ended {
@@ -317,4 +329,13 @@ fn show_playback(
             }
         }
     });
+}
+
+/// The share of its parent's height that `widget` covers, from its top to the
+/// parent's bottom; None before it is laid out.
+fn covered_share(widget: &impl IsA<gtk::Widget>) -> Option<f64> {
+    let parent = widget.parent()?;
+    let height = f64::from(parent.height());
+    let bounds = widget.compute_bounds(&parent)?;
+    (height > 0.0 && bounds.height() > 0.0).then(|| (height - f64::from(bounds.y())) / height)
 }

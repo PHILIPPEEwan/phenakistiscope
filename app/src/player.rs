@@ -21,6 +21,14 @@ const OBSERVED_PROPERTIES: [(&str, Format); 9] = [
 /// Folders next to the video where subtitle files are often kept.
 const SUBTITLE_FOLDERS: &str = "subs:Subs:subtitles:Subtitles";
 
+/// mpv measures subtitle margins on a 720-pixel-high screen, whatever the
+/// window size.
+const SUBTITLE_SCREEN_HEIGHT: f64 = 720.0;
+/// mpv's default margin, kept as a gap above whatever covers the video.
+const SUBTITLE_GAP: f64 = 22.0;
+/// The largest margin mpv accepts.
+const SUBTITLE_MAX_MARGIN: f64 = 300.0;
+
 pub struct Player {
     mpv: Mpv,
 }
@@ -107,6 +115,13 @@ impl Player {
     /// Positive delays show subtitles later.
     pub fn set_subtitle_delay(&self, seconds: f64) -> libmpv2::Result<()> {
         self.mpv.set_property("sub-delay", seconds)
+    }
+
+    /// Keeps text subtitles above the bottom `covered` share of the video
+    /// (0.0 to 1.0), where the interface draws over it.
+    pub fn keep_subtitles_above(&self, covered: f64) -> libmpv2::Result<()> {
+        self.mpv
+            .set_property("sub-margin-y", subtitle_margin(covered))
     }
 
     /// Applies every pending mpv event to `status`, and says whether playback
@@ -253,9 +268,25 @@ fn format_time(seconds: f64) -> String {
     }
 }
 
+/// The `sub-margin-y` that clears the bottom `covered` share of the video.
+fn subtitle_margin(covered: f64) -> i64 {
+    let margin = covered.clamp(0.0, 1.0) * SUBTITLE_SCREEN_HEIGHT + SUBTITLE_GAP;
+    // Within 0..=300, so the conversion is exact.
+    margin.round().min(SUBTITLE_MAX_MARGIN) as i64
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lifts_subtitles_above_what_covers_the_video() {
+        assert_eq!(subtitle_margin(0.0), 22);
+        // A bar covering the bottom sixth of the picture.
+        assert_eq!(subtitle_margin(1.0 / 6.0), 142);
+        assert_eq!(subtitle_margin(0.9), 300);
+        assert_eq!(subtitle_margin(-1.0), 22);
+    }
 
     #[test]
     fn formats_times_like_a_player() {
