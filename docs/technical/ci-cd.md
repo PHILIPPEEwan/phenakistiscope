@@ -89,10 +89,11 @@ flatpak run --file-forwarding org.phenakistiscope.Phenakistiscope @@ ~/Downloads
 
 ### The `Flatpak` job
 
-It runs in the `ghcr.io/flathub-infra/flatpak-github-actions` container, which has `flatpak-builder` and the GNOME runtime already installed, in two steps:
+It runs in the `ghcr.io/flathub-infra/flatpak-github-actions` container, which has `flatpak-builder` and the GNOME runtime already installed, in three steps:
 
-1. `make flatpak-sources` lists every crate of `Cargo.lock` in `packaging/flatpak/cargo-sources.json`, with its checksum. `flatpak-builder` has no network access during the build, so Cargo reads the crates from these downloads instead of crates.io.
-2. The [official Flatpak action](https://github.com/flatpak/flatpak-github-actions) builds the manifest, [`packaging/flatpak/org.phenakistiscope.Phenakistiscope.yml`](../../packaging/flatpak/org.phenakistiscope.Phenakistiscope.yml), bundles it, and uploads the bundle as an artifact of the run.
+1. **Free disk space.** The container image alone takes 6 GB, and the runner's disk is too small for it and the build. The job empties SDKs preinstalled on the runner that it never uses (.NET, Android, GHC, the tool cache), and logs the free space before and after.
+2. `make flatpak-sources` lists every crate of `Cargo.lock` in `packaging/flatpak/cargo-sources.json`, with its checksum. `flatpak-builder` has no network access during the build, so Cargo reads the crates from these downloads instead of crates.io.
+3. The [official Flatpak action](https://github.com/flatpak/flatpak-github-actions) builds the manifest, [`packaging/flatpak/org.phenakistiscope.Phenakistiscope.yml`](../../packaging/flatpak/org.phenakistiscope.Phenakistiscope.yml), bundles it, and uploads the bundle as an artifact of the run.
 
 `cargo-sources.json` is generated on every build and never committed. A committed copy would go stale with every `Cargo.lock` change, which means every weekly Dependabot pull request.
 
@@ -113,6 +114,8 @@ FFmpeg comes from the GNOME runtime. Flatpak adds the runtime's `codecs-extra` e
 The app is compiled with the exact Rust version of [`rust-toolchain.toml`](../../rust-toolchain.toml). The manifest downloads the official Rust release, checked against its SHA-256, because the Flatpak SDK's own Rust extension is older than the workspace's `rust-version`.
 
 Every download in the manifest is pinned to a version and checked against a SHA-256 or a git commit, so the same commit always builds the same package.
+
+Binaries are stripped of their debug symbols. By default `flatpak-builder` would move them into a separate `.Debug` extension, which we don't ship, and which makes the build too large for the CI runner's disk.
 
 ### Sandbox permissions
 
