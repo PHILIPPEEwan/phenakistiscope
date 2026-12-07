@@ -1,0 +1,163 @@
+# Flatpak package of the TV app.
+#
+# Why Flatpak, and what the package must carry: docs/adr/0007-flatpak-as-the-linux-package.md
+# How to build it, locally and in CI: docs/technical/ci-cd.md#continuous-delivery
+#
+# The runtime version must match the CI container image (gnome-<version>) in
+# .github/workflows/cd.yml.
+
+id: org.phenakistiscope.Phenakistiscope
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: phenakistiscope
+
+# What the app can reach outside its sandbox, and nothing more.
+finish-args:
+  # Display: Wayland, or X11 when the session has no Wayland.
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  # GPU: OpenGL rendering and hardware video decoding.
+  - --device=dri
+  # Audio, through PulseAudio or PipeWire's PulseAudio server.
+  - --socket=pulseaudio
+  # The player opens URLs as well as files.
+  - --share=network
+  # Media folders, read-only: the app never writes to the user's media.
+  - --filesystem=xdg-videos:ro
+  - --filesystem=xdg-music:ro
+
+# Headers and static libraries are only needed while building.
+cleanup:
+  - /include
+  - /lib/pkgconfig
+  - /share/doc
+  - "*.la"
+  - "*.a"
+
+modules:
+  # The runtime already provides FFmpeg, with every codec through its
+  # codecs-extra extension. mpv needs three more libraries that it lacks.
+
+  # Subtitle rendering (SRT, ASS).
+  - name: libass
+    config-opts:
+      - --disable-static
+    sources:
+      - type: archive
+        url: https://github.com/libass/libass/releases/download/0.17.5/libass-0.17.5.tar.xz
+        sha256: 2dca25c0e0c837ddf00b52011b3f82cac1e4ddd3ad018227806b0c2288864acc
+
+  # mpv's video renderer. We render with OpenGL only (ADR-0003), so Vulkan and
+  # its shader compilers are left out.
+  - name: libplacebo
+    buildsystem: meson
+    config-opts:
+      - -Dopengl=enabled
+      - -Dvulkan=disabled
+      - -Dshaderc=disabled
+      - -Dglslang=disabled
+      - -Dd3d11=disabled
+      - -Ddemos=false
+      - -Dtests=false
+    sources:
+      # A git source, because the build needs the project's submodules.
+      - type: git
+        url: https://code.videolan.org/videolan/libplacebo.git
+        tag: v7.387.0
+        commit: 275f7dea27924cdd34ab2e6c20e448b6bc4fab65
+
+  # Lua for mpv. The app turns mpv's built-in Lua scripts off through the osc
+  # and ytdl options, which only exist when mpv is built with Lua, as it is in
+  # every distribution's libmpv.
+  - name: luajit
+    no-autogen: true
+    make-args:
+      - BUILDMODE=dynamic
+      - PREFIX=/app
+    make-install-args:
+      - PREFIX=/app
+    cleanup:
+      - /bin
+      - /share/man
+    sources:
+      - type: git
+        url: https://github.com/openresty/luajit2.git
+        tag: v2.1-20261117
+        commit: 2769af8852a4b32687dfdfc55040c4cb4e6a8417
+
+  # libmpv only: the app drives playback itself, so the mpv command is not
+  # built.
+  - name: mpv
+    buildsystem: meson
+    config-opts:
+      - -Dlibmpv=true
+      - -Dcplayer=false
+      - -Dbuild-date=false
+      - -Djavascript=disabled
+      - -Dmanpage-build=disabled
+      - -Dhtml-build=disabled
+      - -Dpdf-build=disabled
+      # What the app relies on: fail the build rather than silently lose it.
+      - -Dlua=luajit
+      - -Dgl=enabled
+      - -Dplain-gl=enabled
+      - -Degl=enabled
+      - -Diconv=enabled
+      - -Dzlib=enabled
+      - -Dpulse=enabled
+      # Only the PulseAudio socket reaches outside the sandbox.
+      - -Dpipewire=disabled
+      - -Dalsa=disabled
+      - -Djack=disabled
+    sources:
+      - type: archive
+        url: https://github.com/mpv-player/mpv/archive/refs/tags/v0.42.0.tar.gz
+        sha256: bcfebbfa2b65a6d88dc97ea18117831072373e38b5785a2afb874ed4df5070dd
+
+  - name: phenakistiscope
+    buildsystem: simple
+    build-options:
+      append-path: /run/build/phenakistiscope/rust/bin
+      env:
+        # Cargo reads the vendored crates from cargo-sources.json here, since
+        # flatpak-builder has no network access during the build.
+        CARGO_HOME: /run/build/phenakistiscope/cargo
+        # The libmpv2 crate links -lmpv without a search path, and the mpv
+        # module above installed it here.
+        LIBRARY_PATH: /app/lib
+    build-commands:
+      - for component in rustc cargo rust-std; do rust-dist/$component/install.sh --prefix=rust --disable-ldconfig; done
+      - cargo build --offline --locked --release --package phenakistiscope
+      - install -Dm755 target/release/phenakistiscope /app/bin/phenakistiscope
+    sources:
+      - type: dir
+        path: ../..
+        skip:
+          - .git
+          - target
+          - dist
+          - .flatpak-builder
+      # The Rust version in rust-toolchain.toml. The SDK's Rust extension is
+      # older than the workspace's rust-version, so the official build is used.
+      - type: archive
+        url: https://static.rust-lang.org/dist/rustc-1.99.1-x86_64-unknown-linux-gnu.tar.xz
+        sha256: 2ff05ff9c08a90861e7f6e4065b40a8b87463b4576186fd613871c3e37f2091f
+        dest: rust-dist/rustc
+        only-arches:
+          - x86_64
+      - type: archive
+        url: https://static.rust-lang.org/dist/cargo-1.99.1-x86_64-unknown-linux-gnu.tar.xz
+        sha256: 53f3521949404d595efb06a55c12c5658d4ed1c75566f33d3d514eaebe70bd8a
+        dest: rust-dist/cargo
+        only-arches:
+          - x86_64
+      - type: archive
+        url: https://static.rust-lang.org/dist/rust-std-1.99.1-x86_64-unknown-linux-gnu.tar.xz
+        sha256: 109b074225bf5b9ea3820890876bfdf4ed161adbfaf94b2b4b5984c85ee5d958
+        dest: rust-dist/rust-std
+        only-arches:
+          - x86_64
+      # Generated from Cargo.lock by `make flatpak-sources`; never committed.
+      - cargo-sources.json
