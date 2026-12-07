@@ -1,0 +1,43 @@
+name: CD
+
+on:
+  push:
+    branches: [main]
+  # Also on pull requests that can break the package, so a broken manifest is
+  # caught before it reaches main.
+  pull_request:
+    paths:
+      - packaging/flatpak/**
+      - Cargo.lock
+      - Makefile
+      - .github/workflows/cd.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  flatpak:
+    name: Flatpak
+    runs-on: ubuntu-26.04
+    container:
+      # Its GNOME version must match runtime-version in the manifest.
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
+      # flatpak-builder sandboxes each build step, which needs privileges.
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Generate the Cargo sources from Cargo.lock
+        run: make flatpak-sources
+
+      # Builds the bundle, caches compiled modules between runs, and uploads
+      # phenakistiscope-x86_64.flatpak as an artifact of the run.
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          manifest-path: packaging/flatpak/org.phenakistiscope.Phenakistiscope.yml
+          bundle: phenakistiscope.flatpak
