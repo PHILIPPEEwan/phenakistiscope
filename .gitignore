@@ -26,6 +26,8 @@
 *.flatpak
 *.AppImage
 *.deb
+# Generated from Cargo.lock by `make flatpak-sources`
+/packaging/flatpak/cargo-sources.json
 
 # Editors and OS files
 .idea/

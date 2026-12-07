@@ -43,4 +43,4 @@ Each decision has its own architecture decision record (ADR) in [`adr/`](adr/). 
 | [ADR-0004](adr/0004-sqlite-library-and-file-cache.md) | SQLite for the library, plain files for the image cache, the system keyring for passwords | Proposed |
 | [ADR-0005](adr/0005-phone-remote-over-http-and-websocket.md) | The phone remote: an HTTP and WebSocket API, opened to phones paired with a code | Proposed |
 | [ADR-0006](adr/0006-extensions-in-sandboxed-processes.md) | Extensions run as JavaScript, each in its own restricted process | Proposed |
-| [ADR-0007](adr/0007-flatpak-as-the-linux-package.md) | Flatpak as the Linux package | Proposed |
+| [ADR-0007](adr/0007-flatpak-as-the-linux-package.md) | Flatpak as the Linux package | Accepted |
