@@ -29,7 +29,20 @@ jobs:
       image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
       # flatpak-builder sandboxes each build step, which needs privileges.
       options: --privileged
+      # SDKs preinstalled on the runner that this job never uses. With the
+      # 6 GB container image, the build would not fit on the runner's disk.
+      volumes:
+        - /usr/share/dotnet:/runner-unused/dotnet
+        - /usr/local/lib/android:/runner-unused/android
+        - /opt/ghc:/runner-unused/ghc
+        - /opt/hostedtoolcache:/runner-unused/hostedtoolcache
     steps:
+      - name: Free disk space on the runner
+        run: |
+          df -h /
+          rm -rf /runner-unused/*/*
+          df -h /
+
       - uses: actions/checkout@v7
 
       - name: Generate the Cargo sources from Cargo.lock
