@@ -1,6 +1,6 @@
 # ADR-0007: Flatpak as the Linux package
 
-- **Status:** Proposed. It becomes Accepted once the first package is built by CI (#15).
+- **Status:** Accepted. CI builds the package on every merge to `main` (#15).
 - **Date:** 2026-11-12
 - **Deciders:** Ewan, Alexandre
 
@@ -52,7 +52,8 @@ We ship a **Flatpak bundle**, built in CI with `flatpak-builder` on the GNOME ru
 ### Negative
 
 - **The first build is long**, since mpv and its libraries are compiled from source. CI caches the build between runs.
-- **No network during the build.** `flatpak-builder` builds offline, so Cargo dependencies must be listed in a generated `cargo-sources.json` (made from `Cargo.lock` with `flatpak-cargo-generator`). It has to be regenerated whenever `Cargo.lock` changes, and CI should fail if it is out of date.
+- **No network during the build.** `flatpak-builder` builds offline, so Cargo dependencies must be listed in a `cargo-sources.json` made from `Cargo.lock` with `flatpak-cargo-generator`. To keep it from going stale, it is generated before every build (`make flatpak-sources`) and never committed: a committed copy would need regenerating on every Dependabot pull request.
+- **The SDK's Rust is older than ours.** The Flatpak SDK's Rust extension lags behind the version pinned in `rust-toolchain.toml`, so the manifest downloads that exact official Rust release instead. The manifest's Rust version has to be updated with `rust-toolchain.toml`.
 - **Sandbox limits.** Folders outside the ones the manifest grants must be opened through the file chooser portal. Network shares have to be read by the app itself rather than through a system mount, which matches how we plan to read SMB anyway.
 - **The app ID** `org.phenakistiscope.Phenakistiscope` uses a domain we don't own. That is acceptable because the product is not distributed outside the project, but it must change before any public release.
 
