@@ -28,6 +28,12 @@ finish-args:
   - --filesystem=xdg-videos:ro
   - --filesystem=xdg-music:ro
 
+# Strip debug symbols from every binary rather than splitting them into a
+# separate .Debug extension, which we don't ship: a smaller package and a
+# smaller build, which has to fit on the CI runner's disk.
+build-options:
+  strip: true
+
 # Headers and static libraries are only needed while building.
 cleanup:
   - /include
@@ -129,6 +135,8 @@ modules:
         LIBRARY_PATH: /app/lib
     build-commands:
       - for component in rustc cargo rust-std; do rust-dist/$component/install.sh --prefix=rust --disable-ldconfig; done
+      # The archives are installed: free their space before compiling.
+      - rm -rf rust-dist
       - cargo build --offline --locked --release --package phenakistiscope
       - install -Dm755 target/release/phenakistiscope /app/bin/phenakistiscope
     sources:
