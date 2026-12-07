@@ -1,14 +1,33 @@
 //! Playback through libmpv: commands, and the status the UI displays.
 
+use crate::tracks::{SubtitleAdjustments, Track, TrackKind, Tracks};
 use libmpv2::events::{Event, PropertyData};
 use libmpv2::{Format, Mpv, mpv_end_file_reason, mpv_error};
 
-const OBSERVED_PROPERTIES: [(&str, Format); 4] = [
+const OBSERVED_PROPERTIES: [(&str, Format); 9] = [
     ("media-title", Format::String),
     ("time-pos", Format::Double),
     ("duration", Format::Double),
     ("pause", Format::Flag),
+    ("sub-scale", Format::Double),
+    ("sub-delay", Format::Double),
+    // libmpv2 cannot read the track-list node itself. These change whenever a
+    // track is added or selected, and the list is then read field by field.
+    ("track-list/count", Format::Int64),
+    ("current-tracks/audio/id", Format::Int64),
+    ("current-tracks/sub/id", Format::Int64),
 ];
+
+/// Folders next to the video where subtitle files are often kept.
+const SUBTITLE_FOLDERS: &str = "subs:Subs:subtitles:Subtitles";
+
+/// mpv measures subtitle margins on a 720-pixel-high screen, whatever the
+/// window size.
+const SUBTITLE_SCREEN_HEIGHT: f64 = 720.0;
+/// mpv's default margin, kept as a gap above whatever covers the video.
+const SUBTITLE_GAP: f64 = 22.0;
+/// The largest margin mpv accepts.
+const SUBTITLE_MAX_MARGIN: f64 = 300.0;
 
 pub struct Player {
     mpv: Mpv,
@@ -40,6 +59,10 @@ impl Player {
             init.set_option("terminal", true)?;
             init.set_option("input-terminal", false)?;
             init.set_option("msg-level", "all=warn")?;
+            // Load every subtitle file whose name contains the video's name, such
+            // as "Film.en.srt" or "Film - French.srt", also from SUBTITLE_FOLDERS.
+            init.set_option("sub-auto", "fuzzy")?;
+            init.set_option("sub-file-paths", SUBTITLE_FOLDERS)?;
             Ok(())
         })?;
         mpv.disable_deprecated_events()?;
@@ -78,12 +101,52 @@ impl Player {
             .command("seek", &[&seconds.to_string(), "relative"])
     }
 
+    /// Plays the track `id` of this kind, or turns the kind off with `None`.
+    pub fn select_track(&self, kind: TrackKind, id: Option<i64>) -> libmpv2::Result<()> {
+        let value = id.map_or_else(|| "no".to_owned(), |id| id.to_string());
+        self.mpv.set_property(kind.mpv_property(), value)
+    }
+
+    /// `scale` is a factor of the normal size: 1.0 is the normal size.
+    pub fn set_subtitle_scale(&self, scale: f64) -> libmpv2::Result<()> {
+        self.mpv.set_property("sub-scale", scale)
+    }
+
+    /// Positive delays show subtitles later.
+    pub fn set_subtitle_delay(&self, seconds: f64) -> libmpv2::Result<()> {
+        self.mpv.set_property("sub-delay", seconds)
+    }
+
+    /// Keeps text subtitles above the bottom `covered` share of the video
+    /// (0.0 to 1.0), where the interface draws over it.
+    pub fn keep_subtitles_above(&self, covered: f64) -> libmpv2::Result<()> {
+        self.mpv
+            .set_property("sub-margin-y", subtitle_margin(covered))
+    }
+
     /// Applies every pending mpv event to `status`, and says whether playback
     /// has ended.
     pub fn process_events(&self, status: &mut PlaybackStatus) -> Option<PlaybackEnd> {
+        let mut tracks_changed = false;
+        let end = self.drain_events(status, &mut tracks_changed);
+        // Once per batch: reading the list costs a dozen property reads a track.
+        if tracks_changed {
+            status.tracks = self.read_tracks();
+        }
+        end
+    }
+
+    fn drain_events(
+        &self,
+        status: &mut PlaybackStatus,
+        tracks_changed: &mut bool,
+    ) -> Option<PlaybackEnd> {
         while let Some(event) = self.mpv.wait_event(0.0) {
             match event {
-                Ok(Event::PropertyChange { name, change, .. }) => status.apply(name, change),
+                Ok(Event::PropertyChange { name, change, .. }) => {
+                    *tracks_changed |= status.apply(name, change);
+                }
+                Ok(Event::FileLoaded) => *tracks_changed = true,
                 Ok(Event::EndFile(mpv_end_file_reason::Eof | mpv_end_file_reason::Quit))
                 | Ok(Event::Shutdown) => return Some(PlaybackEnd::Finished),
                 Ok(_) => {}
@@ -102,6 +165,47 @@ impl Player {
         }
         None
     }
+
+    fn read_tracks(&self) -> Tracks {
+        let mut tracks = Tracks::default();
+        let count = self
+            .mpv
+            .get_property::<i64>("track-list/count")
+            .unwrap_or(0);
+        for index in 0..count {
+            let field = |name: &str| format!("track-list/{index}/{name}");
+            let text = |name| {
+                self.mpv
+                    .get_property::<String>(&field(name))
+                    .ok()
+                    .filter(|value| !value.is_empty())
+            };
+            let flag = |name| self.mpv.get_property::<bool>(&field(name)).unwrap_or(false);
+
+            let Some(kind) = text("type").as_deref().and_then(TrackKind::from_mpv) else {
+                continue;
+            };
+            let Ok(id) = self.mpv.get_property::<i64>(&field("id")) else {
+                continue;
+            };
+            tracks.push(
+                kind,
+                Track {
+                    id,
+                    title: text("title"),
+                    language: text("lang"),
+                    codec: text("codec"),
+                    channels: self.mpv.get_property(&field("demux-channel-count")).ok(),
+                    external_file: text("external-filename"),
+                    forced: flag("forced"),
+                    hearing_impaired: flag("hearing-impaired"),
+                    visual_impaired: flag("visual-impaired"),
+                    selected: flag("selected"),
+                },
+            );
+        }
+        tracks
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -116,17 +220,27 @@ pub struct PlaybackStatus {
     pub position: f64,
     pub duration: f64,
     pub paused: bool,
+    pub tracks: Tracks,
+    pub subtitles: SubtitleAdjustments,
 }
 
 impl PlaybackStatus {
-    fn apply(&mut self, property: &str, value: PropertyData<'_>) {
+    /// Records a property change. Returns whether the track list must be read
+    /// again, which the caller does once for a whole batch of events.
+    fn apply(&mut self, property: &str, value: PropertyData<'_>) -> bool {
         match (property, value) {
             ("media-title", PropertyData::Str(title)) => title.clone_into(&mut self.title),
             ("time-pos", PropertyData::Double(position)) => self.position = position,
             ("duration", PropertyData::Double(duration)) => self.duration = duration,
             ("pause", PropertyData::Flag(paused)) => self.paused = paused,
+            ("sub-scale", PropertyData::Double(scale)) => self.subtitles.scale = scale,
+            ("sub-delay", PropertyData::Double(delay)) => self.subtitles.delay = delay,
+            ("track-list/count" | "current-tracks/audio/id" | "current-tracks/sub/id", _) => {
+                return true;
+            }
             _ => {}
         }
+        false
     }
 
     pub fn summary(&self) -> String {
@@ -154,9 +268,25 @@ fn format_time(seconds: f64) -> String {
     }
 }
 
+/// The `sub-margin-y` that clears the bottom `covered` share of the video.
+fn subtitle_margin(covered: f64) -> i64 {
+    let margin = covered.clamp(0.0, 1.0) * SUBTITLE_SCREEN_HEIGHT + SUBTITLE_GAP;
+    // Within 0..=300, so the conversion is exact.
+    margin.round().min(SUBTITLE_MAX_MARGIN) as i64
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lifts_subtitles_above_what_covers_the_video() {
+        assert_eq!(subtitle_margin(0.0), 22);
+        // A bar covering the bottom sixth of the picture.
+        assert_eq!(subtitle_margin(1.0 / 6.0), 142);
+        assert_eq!(subtitle_margin(0.9), 300);
+        assert_eq!(subtitle_margin(-1.0), 22);
+    }
 
     #[test]
     fn formats_times_like_a_player() {
@@ -178,7 +308,31 @@ mod tests {
             position: 12.0,
             duration: 888.0,
             paused: true,
+            ..PlaybackStatus::default()
         };
         assert_eq!(status.summary(), "Paused · Sintel · 0:12 / 14:48");
+    }
+
+    #[test]
+    fn asks_for_the_track_list_only_when_tracks_change() {
+        let mut status = PlaybackStatus::default();
+        assert!(!status.apply("time-pos", PropertyData::Double(3.0)));
+        assert!(status.apply("track-list/count", PropertyData::Int64(4)));
+        // A kind turned off makes the property unavailable rather than 0.
+        assert!(status.apply("current-tracks/sub/id", PropertyData::None));
+    }
+
+    #[test]
+    fn records_subtitle_adjustments() {
+        let mut status = PlaybackStatus::default();
+        status.apply("sub-scale", PropertyData::Double(1.5));
+        status.apply("sub-delay", PropertyData::Double(-0.4));
+        assert_eq!(
+            status.subtitles,
+            SubtitleAdjustments {
+                scale: 1.5,
+                delay: -0.4
+            }
+        );
     }
 }

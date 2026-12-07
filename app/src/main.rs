@@ -1,5 +1,7 @@
 mod gl;
 mod player;
+mod track_menu;
+mod tracks;
 mod video_view;
 
 use anyhow::Result;
@@ -8,6 +10,7 @@ use gtk::{gdk, glib};
 use player::{EventsReady, PlaybackEnd, PlaybackStatus, Player};
 use std::cell::Cell;
 use std::rc::Rc;
+use track_menu::{Request, TrackMenu};
 use video_view::VideoView;
 
 const APP_ID: &str = "org.phenakistiscope.Phenakistiscope";
@@ -16,9 +19,12 @@ const USAGE: &str = "Usage: phenakistiscope <file-or-url>
 Plays one video fullscreen.
   Space, Enter    play / pause
   Left, Right     seek 10 s back / forward
-  Down, Up        seek 1 min back / forward
+  Up, Down        audio and subtitles menu
   F11             toggle fullscreen
-  Escape, Back    quit";
+  Escape, Back    close the menu, or quit
+
+Subtitle files next to the video are loaded when their name contains the
+video's name (Film.en.srt, Film - French.srt), also from a Subs folder.";
 
 const STYLE: &str = "
 window {
@@ -32,6 +38,51 @@ window {
   background-color: rgba(0, 0, 0, 0.75);
   color: white;
   font-size: 32px;
+}
+
+/* Readable from across the room: large text, white on near black. */
+.track-menu {
+  margin: 48px;
+  padding: 24px 32px;
+  border-radius: 16px;
+  background-color: rgba(0, 0, 0, 0.85);
+  color: white;
+  font-size: 28px;
+}
+
+.track-menu .heading {
+  font-size: 32px;
+  font-weight: bold;
+}
+
+.track-menu checkbutton,
+.track-menu scale {
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+
+.track-menu scale {
+  min-width: 360px;
+}
+
+/* One choice per section, so round marks, sized for the text. */
+.track-menu check {
+  min-width: 24px;
+  min-height: 24px;
+  margin-right: 12px;
+  border-radius: 50%;
+}
+
+.track-menu scale value {
+  color: white;
+}
+
+/* The focus must be obvious from 3 metres away. */
+.track-menu checkbutton:focus-visible,
+.track-menu scale:focus-visible {
+  outline: 4px solid white;
+  outline-offset: 2px;
+  background-color: rgba(255, 255, 255, 0.2);
 }
 ";
 
@@ -108,6 +159,11 @@ impl Exit {
 
 fn build_ui(app: &gtk::Application, media: &str, exit: &Exit) -> Result<()> {
     load_style();
+    // Dark widgets suit a screen watched in a dark room, and match the panels
+    // drawn over the video.
+    if let Some(settings) = gtk::Settings::default() {
+        prefer_dark(&settings);
+    }
     let (player, events_ready) = Player::new()?;
 
     let status = gtk::Label::builder()
@@ -125,8 +181,19 @@ fn build_ui(app: &gtk::Application, media: &str, exit: &Exit) -> Result<()> {
             }
         }
     });
+    let menu = TrackMenu::new(move |request| {
+        let result = match request {
+            Request::SelectTrack(kind, id) => player.select_track(kind, id),
+            Request::SubtitleScale(scale) => player.set_subtitle_scale(scale),
+            Request::SubtitleDelay(delay) => player.set_subtitle_delay(delay),
+        };
+        if let Err(error) = result {
+            log::warn!("{request:?} failed: {error}");
+        }
+    });
     let overlay = gtk::Overlay::builder().child(video.widget()).build();
     overlay.add_overlay(&status);
+    overlay.add_overlay(menu.widget());
 
     let window = gtk::ApplicationWindow::builder()
         .application(app)
@@ -135,7 +202,7 @@ fn build_ui(app: &gtk::Application, media: &str, exit: &Exit) -> Result<()> {
         .default_height(720)
         .child(&overlay)
         .build();
-    window.add_controller(remote_keys(player, &window));
+    window.add_controller(remote_keys(player, &window, menu.clone()));
     // Closing the window destroys the video's render context, which mpv must not
     // lose in the middle of playback.
     window.connect_close_request(move |_| {
@@ -145,10 +212,25 @@ fn build_ui(app: &gtk::Application, media: &str, exit: &Exit) -> Result<()> {
         glib::Propagation::Proceed
     });
 
-    show_playback(player, events_ready, &status, exit.clone());
+    show_playback(player, events_ready, &status, menu, exit.clone());
     window.fullscreen();
     window.present();
     Ok(())
+}
+
+/// GTK 4.20 replaced gtk-application-prefer-dark-theme with an enum setting,
+/// and warns when the old one is used. The app builds against an older GTK
+/// API, so the new setting is looked up by name.
+fn prefer_dark(settings: &gtk::Settings) {
+    const COLOR_SCHEME: &str = "gtk-interface-color-scheme";
+    let dark = settings
+        .find_property(COLOR_SCHEME)
+        .and_then(|property| glib::EnumClass::with_type(property.value_type()))
+        .and_then(|scheme| scheme.to_value_by_nick("dark"));
+    match dark {
+        Some(dark) => settings.set_property_from_value(COLOR_SCHEME, &dark),
+        None => settings.set_gtk_application_prefer_dark_theme(true),
+    }
 }
 
 fn load_style() {
@@ -167,21 +249,34 @@ fn load_style() {
 fn remote_keys(
     player: &'static Player,
     window: &gtk::ApplicationWindow,
+    menu: TrackMenu,
 ) -> gtk::EventControllerKey {
     let keys = gtk::EventControllerKey::new();
     keys.set_propagation_phase(gtk::PropagationPhase::Capture);
     let window = window.downgrade();
     keys.connect_key_pressed(move |_, key, _, _| {
+        if key == gdk::Key::F11 {
+            if let Some(window) = window.upgrade() {
+                window.set_fullscreened(!window.is_fullscreen());
+            }
+            return glib::Propagation::Stop;
+        }
+        if menu.is_open() {
+            // GTK moves the focus between the menu's rows and activates them;
+            // only Back is ours.
+            if matches!(key, gdk::Key::Escape | gdk::Key::BackSpace) {
+                menu.close();
+                return glib::Propagation::Stop;
+            }
+            return glib::Propagation::Proceed;
+        }
+
         let result = match key {
             gdk::Key::space | gdk::Key::Return | gdk::Key::KP_Enter => player.toggle_pause(),
             gdk::Key::Left => player.seek(-10.0),
             gdk::Key::Right => player.seek(10.0),
-            gdk::Key::Down => player.seek(-60.0),
-            gdk::Key::Up => player.seek(60.0),
-            gdk::Key::F11 => {
-                if let Some(window) = window.upgrade() {
-                    window.set_fullscreened(!window.is_fullscreen());
-                }
+            gdk::Key::Up | gdk::Key::Down => {
+                menu.open();
                 Ok(())
             }
             gdk::Key::Escape | gdk::Key::BackSpace => {
@@ -204,20 +299,43 @@ fn show_playback(
     player: &'static Player,
     events_ready: EventsReady,
     status_label: &gtk::Label,
+    menu: TrackMenu,
     exit: Exit,
 ) {
     let status_label = status_label.downgrade();
     glib::spawn_future_local(async move {
         let mut status = PlaybackStatus::default();
+        let mut covered = None;
         while events_ready.recv().await.is_ok() {
             let ended = player.process_events(&mut status);
             if let Some(label) = status_label.upgrade() {
                 label.set_text(&status.summary());
+                // The label sits on the video: subtitles under it would be
+                // dimmed by its background. Its share of the height changes
+                // with the window, as when going fullscreen.
+                if let Some(share) = covered_share(&label)
+                    && covered != Some(share)
+                {
+                    covered = Some(share);
+                    if let Err(error) = player.keep_subtitles_above(share) {
+                        log::warn!("cannot move the subtitles: {error}");
+                    }
+                }
             }
+            menu.update(&status.tracks, status.subtitles);
             if let Some(end) = ended {
                 exit.quit(end);
                 break;
             }
         }
     });
+}
+
+/// The share of its parent's height that `widget` covers, from its top to the
+/// parent's bottom; None before it is laid out.
+fn covered_share(widget: &impl IsA<gtk::Widget>) -> Option<f64> {
+    let parent = widget.parent()?;
+    let height = f64::from(parent.height());
+    let bounds = widget.compute_bounds(&parent)?;
+    (height > 0.0 && bounds.height() > 0.0).then(|| (height - f64::from(bounds.y())) / height)
 }

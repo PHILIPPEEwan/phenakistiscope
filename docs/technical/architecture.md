@@ -56,7 +56,7 @@ flowchart LR
 | Component | Code | Status | Responsibility | Decision |
 | --- | --- | --- | --- | --- |
 | TV interface | `app/` | Planned: Suivi 2 and 3 | Home screen, library views, settings. Navigation with arrows, Enter and Back, with a visible focus. Applies the theme. | [ADR-0002](../adr/0002-rust-and-gtk4-for-the-tv-app.md) |
-| Player | `app/src/player.rs`, `app/src/video_view.rs` | **Exists** (spike) | Plays video and music through libmpv. Our GTK widgets draw on top of the video. | [ADR-0003](../adr/0003-libmpv-render-api-in-a-gtk-gl-area.md) |
+| Player | `app/src/player.rs`, `app/src/video_view.rs`, `app/src/tracks.rs`, `app/src/track_menu.rs` | **Exists** | Plays video and music through libmpv, with a choice of audio and subtitle tracks. Our GTK widgets draw on top of the video. See [Playback](playback.md). | [ADR-0003](../adr/0003-libmpv-render-api-in-a-gtk-gl-area.md) |
 | File-name recognition | `crates/media-library/src/filename.rs` | **Exists** | Finds the title, year, season and episode in a file name. | |
 | Library | `crates/media-library/` | Planned: Suivi 2 | Stores sources, media, metadata and the user's state (watched, favorites, resume positions) in SQLite. Caches images as files. | [ADR-0004](../adr/0004-sqlite-library-and-file-cache.md) |
 | Scanner and metadata fetcher | `crates/media-library/` | Planned: Suivi 2 | Lists the files in each source, keeps only what changed, recognizes each file, and fetches its metadata and images. | [ADR-0004](../adr/0004-sqlite-library-and-file-cache.md) |

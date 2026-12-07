@@ -79,9 +79,11 @@ During development, `cargo run -p phenakistiscope -- path/to/video.mkv` builds a
 | --- | --- |
 | Space, Enter | Play / pause |
 | Left, Right | Seek 10 s back / forward |
-| Down, Up | Seek 1 min back / forward |
+| Up, Down | Open the audio and subtitles menu |
 | F11 | Toggle fullscreen |
-| Escape, Backspace | Quit |
+| Escape, Backspace | Close the menu, or quit |
+
+Subtitle files next to the video, or in a `Subs` folder, load by themselves when their name contains the video's name (`Film.en.srt`, `Film - French.srt`). [Playback](docs/technical/playback.md) explains how it works.
 
 A script that downloads a full legal demo library (films, a series and music, with their licenses) comes with Suivi 2.
 
