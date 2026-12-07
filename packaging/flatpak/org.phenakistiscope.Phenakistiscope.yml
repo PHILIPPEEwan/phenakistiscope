@@ -44,7 +44,7 @@ cleanup:
 
 modules:
   # The runtime already provides FFmpeg, with every codec through its
-  # codecs-extra extension. mpv needs three more libraries that it lacks.
+  # codecs-extra extension. mpv needs four more libraries that it lacks.
 
   # Subtitle rendering (SRT, ASS).
   - name: libass
@@ -54,6 +54,24 @@ modules:
       - type: archive
         url: https://github.com/libass/libass/releases/download/0.17.5/libass-0.17.5.tar.xz
         sha256: 2dca25c0e0c837ddf00b52011b3f82cac1e4ddd3ad018227806b0c2288864acc
+
+  # Detects the character encoding of subtitle files that are not UTF-8.
+  # Without it, mpv reads them as Latin-1, which garbles Windows-1252
+  # punctuation (’ œ €) and every non-Western encoding, such as Cyrillic.
+  - name: uchardet
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DBUILD_STATIC=OFF
+      - -DBUILD_BINARY=OFF
+      # Its CMakeLists.txt asks for CMake 3.1, which CMake 4 refuses.
+      - -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+    cleanup:
+      - /share/man
+    sources:
+      - type: archive
+        url: https://www.freedesktop.org/software/uchardet/releases/uchardet-0.0.8.tar.xz
+        sha256: e97a60cfc00a1c147a674b097bb1422abd9fa78a2d9ce3f3fdcc2e78a34ac5f0
 
   # mpv's video renderer. We render with OpenGL only (ADR-0003), so Vulkan and
   # its shader compilers are left out.
@@ -111,6 +129,7 @@ modules:
       - -Dplain-gl=enabled
       - -Degl=enabled
       - -Diconv=enabled
+      - -Duchardet=enabled
       - -Dzlib=enabled
       - -Dpulse=enabled
       # Only the PulseAudio socket reaches outside the sandbox.

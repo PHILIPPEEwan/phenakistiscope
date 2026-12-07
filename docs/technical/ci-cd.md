@@ -104,9 +104,10 @@ The job is not a required check: it doesn't run on most pull requests, and GitHu
 | Module | Why it is built rather than taken from the runtime |
 | --- | --- |
 | libass | Subtitle rendering, needed by mpv. The runtime doesn't ship it. |
+| uchardet | Detects the character encoding of subtitle files that are not UTF-8. Without it, mpv reads them as Latin-1, which garbles the Windows-1252 punctuation of many older French files (`’`, `œ`, `€`) and every non-Western encoding, such as Cyrillic or Greek. The runtime doesn't ship it. |
 | libplacebo | mpv's video renderer. The runtime doesn't ship it. Built with OpenGL only, since that is how the app renders ([ADR-0003](../adr/0003-libmpv-render-api-in-a-gtk-gl-area.md)). |
 | LuaJIT | Lua for mpv. The runtime doesn't ship it. The app turns mpv's Lua scripts off with the `osc` and `ytdl` options, and mpv only has those options when it is built with Lua, as every distribution's libmpv is. |
-| mpv | Built as libmpv only, without the `mpv` command. The options the app relies on (OpenGL, EGL, Lua, PulseAudio) are set to `enabled`, so the build fails rather than silently dropping them. |
+| mpv | Built as libmpv only, without the `mpv` command. The options the app relies on (OpenGL, EGL, Lua, PulseAudio, uchardet) are set to `enabled`, so the build fails rather than silently dropping them. |
 | phenakistiscope | The app, built with `cargo build --release --locked`. |
 
 FFmpeg comes from the GNOME runtime. Flatpak adds the runtime's `codecs-extra` extension by itself, which provides the codecs the base runtime leaves out, such as H.264.
@@ -133,7 +134,7 @@ A feature that needs more access, such as the keyring for share passwords, adds 
 
 ### Speed
 
-The first build compiles libass, libplacebo, LuaJIT and mpv, which takes several minutes. The action caches the build in the GitHub Actions cache, keyed on the manifest, so later runs only rebuild the app. Changing the manifest starts a new cache.
+The first build compiles libass, uchardet, libplacebo, LuaJIT and mpv, which takes several minutes. The action caches the build in the GitHub Actions cache, keyed on the manifest, so later runs only rebuild the app. Changing the manifest starts a new cache.
 
 ### Building the package locally
 
@@ -155,5 +156,5 @@ podman run --rm --privileged \
 
 - **GNOME runtime**: change `runtime-version` in the manifest and the container's `gnome-<version>` tag in `cd.yml` together.
 - **Rust**: when `rust-toolchain.toml` changes, update the version in the three Rust archive URLs of the manifest, and their SHA-256: each archive has it in a `.sha256` file at the same URL. If you forget, the build fails, because Cargo refuses a compiler older than the workspace's `rust-version`.
-- **libass, libplacebo, LuaJIT, mpv**: change the version and its SHA-256 or commit, then build locally before opening the pull request.
+- **libass, uchardet, libplacebo, LuaJIT, mpv**: change the version and its SHA-256 or commit, then build locally before opening the pull request.
 - **Cargo dependencies**: nothing to do. `cargo-sources.json` is regenerated from `Cargo.lock` on every build.
