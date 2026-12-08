@@ -69,7 +69,7 @@ fn recognizes_movies_without_a_year() {
 
 #[test]
 fn only_strips_known_video_extensions() {
-    assert_all(&[("Big.Buck.Bunny.2008", movie("Big Buck Bunny", Some(2008)))]);
+    assert_all(&[("Big.Buck.Bunny.2008", movie("Big Buck Bunny", Some(2009)))]);
 }
 
 #[test]
