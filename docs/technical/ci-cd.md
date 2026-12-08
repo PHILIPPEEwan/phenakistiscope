@@ -1,17 +1,18 @@
 # CI/CD pipeline
 
-The pipeline runs on GitHub Actions, in two workflows:
+The pipeline runs on GitHub Actions, in three workflows:
 
 - **CI**, [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml): lint, tests and build, on every pull request.
 - **CD**, [`.github/workflows/cd.yml`](../../.github/workflows/cd.yml): the installable Linux package, on every merge to `main` (see [Continuous delivery](#continuous-delivery)).
+- **Wiki**, [`.github/workflows/wiki.yml`](../../.github/workflows/wiki.yml): publishes the documentation to the GitHub wiki, on every merge to `main` that changes it (see [Wiki](#wiki)).
 
 ## When it runs
 
-| Event | CI | CD |
-| --- | --- | --- |
-| A pull request is opened or updated, whatever its target branch | Every job | Only if it changes the packaging: `packaging/flatpak/`, `Cargo.lock`, the `Makefile` or `cd.yml` |
-| A commit lands on `main` (a merged pull request) | Every job | Always |
-| Run by hand from the **Actions** tab | No | Yes |
+| Event | CI | CD | Wiki |
+| --- | --- | --- | --- |
+| A pull request is opened or updated, whatever its target branch | Every job | Only if it changes the packaging: `packaging/flatpak/`, `Cargo.lock`, the `Makefile` or `cd.yml` | Only if it changes a Markdown file, the script, the `Makefile` or `wiki.yml`: checks the links, publishes nothing |
+| A commit lands on `main` (a merged pull request) | Every job | Always | With the same changes as above |
+| Run by hand from the **Actions** tab | No | Yes | Yes |
 
 A new push to a pull request cancels the run still in progress for that pull request, so only the latest commit is checked.
 
@@ -35,20 +36,11 @@ Every Cargo command uses `--locked`: if `Cargo.lock` is out of date with the man
 
 ## Merge rules
 
-`Lint`, `Test` and `Build` are required checks on `main`: a pull request cannot be merged until all three pass, and it also needs one approving review. These rules are set by a repository admin (see issues #3 and #7).
+The target rules for `main`: a pull request can only be merged once `Lint`, `Test` and `Build` pass and one other member approves it, and nobody pushes to `main` directly. Only a repository admin can enforce them, with the ruleset in issue #3 (which also covers #7). Until then, we follow them by convention.
 
 ## Reproducing a job locally
 
-Install the same system libraries as CI:
-
-```sh
-# Fedora
-sudo dnf install gtk4-devel mpv-devel
-# Debian, Ubuntu
-sudo apt install libgtk-4-dev libmpv-dev
-```
-
-Then run the job's command from the repository root: `make lint`, `make test` or `make build`. `make check` runs lint and tests together.
+Install the system libraries and Rust listed in the README's [requirements](../../README.md#requirements), then run the job's command from the repository root: `make lint`, `make test` or `make build`. `make check` runs lint and tests together.
 
 ## Reading a failure
 
@@ -158,3 +150,16 @@ podman run --rm --privileged \
 - **Rust**: when `rust-toolchain.toml` changes, update the version in the three Rust archive URLs of the manifest, and their SHA-256: each archive has it in a `.sha256` file at the same URL. If you forget, the build fails, because Cargo refuses a compiler older than the workspace's `rust-version`.
 - **libass, uchardet, libplacebo, LuaJIT, mpv**: change the version and its SHA-256 or commit, then build locally before opening the pull request.
 - **Cargo dependencies**: nothing to do. `cargo-sources.json` is regenerated from `Cargo.lock` on every build.
+
+## Wiki
+
+The [GitHub wiki](https://github.com/EpitechPGE3-2026/G-PRO-500-PAR-5-1-professionalwork-49/wiki) is a read-only copy of the documentation, easier to browse than the repository. The Markdown files stay the source: they are reviewed in pull requests like the code, and the wiki is rebuilt from them on every merge to `main`.
+
+`make wiki` runs [`scripts/docs_to_wiki.py`](../../scripts/docs_to_wiki.py), which writes the wiki to `dist/wiki/` (or `WIKI_DIR`):
+
+- Every Markdown file of `docs/`, plus the README, `CONTRIBUTING.md`, `CHANGELOG.md` and `CODE_OF_CONDUCT.md`, becomes one page, named after its title up to the first colon: `docs/technical/ci-cd.md` becomes *CI-CD-pipeline*, ADR-0003 becomes *ADR-0003*. `docs/README.md` becomes *Home*.
+- Links between those files become links between wiki pages. Images are copied into the wiki. Links to any other file of the repository point to that file on GitHub.
+- A relative link to a file that doesn't exist stops the script with an error, so a pull request with a broken link fails the `Wiki` job.
+- `_Sidebar.md` lists every page by section, and each page ends with a link to its source file.
+
+The `Wiki` job checks out the wiki's own git repository next to the code, runs `make wiki` into it, and pushes the result with the workflow's `GITHUB_TOKEN` if anything changed. Each run replaces every page, so a page edited or created by hand in the wiki is overwritten or removed. To add a page, add a Markdown file under `docs/`, and its directory's entry in the script's `SECTIONS` if it starts a new section.

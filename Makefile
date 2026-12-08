@@ -9,8 +9,9 @@ CARGO_SOURCES := packaging/flatpak/cargo-sources.json
 CARGO_GENERATOR := dist/flatpak-cargo-generator.py
 CARGO_GENERATOR_COMMIT := 41c20aa10819cdb2a4f3ca171758a96d1955c018
 CARGO_GENERATOR_SHA256 := 0a2db6be87d75910facef28ab46d4d6460802e8419ab850d0caa6a364d26b380
+WIKI_DIR ?= dist/wiki
 
-.PHONY: check fmt fmt-check lint test build flatpak flatpak-sources
+.PHONY: check fmt fmt-check lint test build wiki flatpak flatpak-sources
 
 check: lint test
 
@@ -28,6 +29,10 @@ test:
 
 build:
 	$(CARGO) build --workspace --release --locked
+
+# The GitHub wiki, generated from the Markdown docs. Fails on a broken link.
+wiki:
+	python3 scripts/docs_to_wiki.py $(WIKI_DIR)
 
 # The Flatpak targets need flatpak-builder and uv: run them inside the CI
 # container, as docs/technical/ci-cd.md#continuous-delivery shows.

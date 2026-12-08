@@ -1,0 +1,56 @@
+name: Wiki
+
+# The wiki is a read-only copy of the Markdown docs (docs/technical/ci-cd.md#wiki).
+on:
+  push:
+    branches: [main]
+    paths: &docs
+      - "**.md"
+      - docs/**
+      - scripts/docs_to_wiki.py
+      - Makefile
+      - .github/workflows/wiki.yml
+  # Pull requests only generate the wiki, which fails on a broken link.
+  pull_request:
+    paths: *docs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wiki:
+    name: Wiki
+    runs-on: ubuntu-26.04
+    permissions:
+      # Pushing to the wiki needs write access to the repository's contents.
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check out the wiki
+        if: github.event_name != 'pull_request'
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository }}.wiki
+          path: wiki
+
+      - run: make wiki WIKI_DIR=wiki
+
+      - name: Publish the wiki
+        if: github.event_name != 'pull_request'
+        working-directory: wiki
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add --all
+          if git diff --cached --quiet; then
+            echo "The wiki is already up to date."
+            exit 0
+          fi
+          git commit --message "docs: sync with ${GITHUB_SHA::7}"
+          git push
