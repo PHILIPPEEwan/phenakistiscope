@@ -118,19 +118,27 @@ To run every check on all files: `pre-commit run --all-files`.
 
 ## Documentation
 
-The full documentation lives in [`docs/`](docs/README.md):
+The full documentation lives in [`docs/`](docs/README.md), and can also be read in the [wiki](https://github.com/EpitechPGE3-2026/G-PRO-500-PAR-5-1-professionalwork-49/wiki):
 
 | For | Where |
 | --- | --- |
 | People who use the media center and the phone remote | [User guide](docs/user/README.md) |
 | Developers who write an extension | [Extension developer guide](docs/extensions/README.md) |
-| Developers who work on Phenakistiscope | [Architecture](docs/technical/architecture.md), [CI/CD pipeline](docs/technical/ci-cd.md), and the [architecture decision records](docs/adr/) |
+| Developers who work on Phenakistiscope | [Technical documentation and architecture decisions](docs/README.md#technical-documentation) |
 
 ## Contributing
 
 Every change goes through a pull request linked to an issue and reviewed by the other team member. See [CONTRIBUTING.md](CONTRIBUTING.md) for the full process, and [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
 By taking part, you agree to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## AI usage
+
+AI tools are allowed, under the rules in [CONTRIBUTING.md](CONTRIBUTING.md#using-ai-tools): generated work goes through the same tests and review as the rest, and each of us can explain every line we commit. Every member lists here the tools they use, and what for.
+
+| Tool | Used for |
+| --- | --- |
+| Claude Code (Anthropic) | Code, tests, documentation, and CI scripts |
 
 ## License
 
