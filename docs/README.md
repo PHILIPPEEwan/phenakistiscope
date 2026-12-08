@@ -8,7 +8,7 @@ The documentation has three parts, one for each kind of reader.
 | [Extension developer guide](extensions/) | Developers who write their own extension | `docs/extensions/` |
 | [Technical documentation](#technical-documentation) | Developers who work on Phenakistiscope itself | `docs/technical/` and `docs/adr/` |
 
-Everything is written in English, in Markdown, and lives next to the code: a pull request that changes how something works updates its documentation too.
+Everything is written in English, in Markdown, and lives next to the code: a pull request that changes how something works updates its documentation too. The same pages can be read in the [GitHub wiki](https://github.com/EpitechPGE3-2026/G-PRO-500-PAR-5-1-professionalwork-49/wiki), a copy rebuilt from this folder on every merge to `main` ([how](technical/ci-cd.md#wiki)). Never edit the wiki directly: your changes would be overwritten.
 
 To install, build and run Phenakistiscope, start with the [README](../README.md). To contribute, read [CONTRIBUTING.md](../CONTRIBUTING.md).
 
