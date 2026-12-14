@@ -70,3 +70,18 @@ id_type!(
     /// An episode of a series.
     EpisodeId
 );
+
+id_type!(
+    /// An artist.
+    ArtistId
+);
+
+id_type!(
+    /// An album.
+    AlbumId
+);
+
+id_type!(
+    /// A music track.
+    TrackId
+);

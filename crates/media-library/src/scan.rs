@@ -11,6 +11,7 @@
 use crate::filename::{self, Recognition};
 use crate::ids::{FileId, SourceId};
 use crate::library::{Library, delete_orphans, match_key, unix_now};
+use crate::music::{self, TrackInfo};
 use crate::sources::{ScanStatus, SourceKind};
 use crate::{Error, Result};
 use rusqlite::{Connection, OptionalExtension, params};
@@ -70,20 +71,30 @@ pub struct ScanProgress {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum FileKind {
     Video,
+    Audio,
 }
 
 impl FileKind {
     fn of(file_name: &OsStr) -> Option<Self> {
         let extension = Path::new(file_name).extension()?.to_str()?;
-        filename::VIDEO_EXTENSIONS
-            .iter()
-            .any(|known| extension.eq_ignore_ascii_case(known))
-            .then_some(Self::Video)
+        let is = |known: &[&str]| {
+            known
+                .iter()
+                .any(|known| extension.eq_ignore_ascii_case(known))
+        };
+        if is(filename::VIDEO_EXTENSIONS) {
+            Some(Self::Video)
+        } else if is(music::AUDIO_EXTENSIONS) {
+            Some(Self::Audio)
+        } else {
+            None
+        }
     }
 
     fn as_str(self) -> &'static str {
         match self {
             Self::Video => "video",
+            Self::Audio => "audio",
         }
     }
 }
@@ -187,7 +198,7 @@ impl Library {
             for file in batch {
                 match known.get(&file.path) {
                     None => {
-                        add_file(&transaction, id, file, now)?;
+                        add_file(&transaction, id, root, file, now)?;
                         report.added += 1;
                     }
                     Some(before)
@@ -201,7 +212,7 @@ impl Library {
                         }
                     }
                     Some(before) => {
-                        change_file(&transaction, before.id, file)?;
+                        change_file(&transaction, before.id, root, file)?;
                         report.changed += 1;
                     }
                 }
@@ -436,7 +447,13 @@ fn is_sample(entry: &DirEntry) -> bool {
         .is_some_and(|stem| stem.to_ascii_lowercase().ends_with("sample"))
 }
 
-fn add_file(conn: &Connection, source: SourceId, file: &FoundFile, now: i64) -> Result<()> {
+fn add_file(
+    conn: &Connection,
+    source: SourceId,
+    root: &Path,
+    file: &FoundFile,
+    now: i64,
+) -> Result<()> {
     conn.execute(
         "INSERT INTO file (source_id, path, kind, size, modified_ns, added_at)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
@@ -450,19 +467,19 @@ fn add_file(conn: &Connection, source: SourceId, file: &FoundFile, now: i64) -> 
         ],
     )?;
     let id = FileId::new(conn.last_insert_rowid());
-    store_media(conn, id, file)
+    store_media(conn, id, root, file)
 }
 
-fn change_file(conn: &Connection, id: FileId, file: &FoundFile) -> Result<()> {
+fn change_file(conn: &Connection, id: FileId, root: &Path, file: &FoundFile) -> Result<()> {
     conn.execute(
         "UPDATE file SET size = ?2, modified_ns = ?3, missing_since = NULL WHERE id = ?1",
         params![id, file.size, file.modified_ns],
     )?;
-    store_media(conn, id, file)
+    store_media(conn, id, root, file)
 }
 
 /// Recognizes a file, and stores what it is.
-fn store_media(conn: &Connection, id: FileId, file: &FoundFile) -> Result<()> {
+fn store_media(conn: &Connection, id: FileId, root: &Path, file: &FoundFile) -> Result<()> {
     match file.kind {
         FileKind::Video => {
             let identity = match correction(conn, id)? {
@@ -470,6 +487,10 @@ fn store_media(conn: &Connection, id: FileId, file: &FoundFile) -> Result<()> {
                 None => recognize_video(&file.path),
             };
             store_video(conn, id, identity)
+        }
+        FileKind::Audio => {
+            let track = music::read_track(&root.join(&file.path), &file.path);
+            store_track(conn, id, &track)
         }
     }
 }
@@ -618,29 +639,70 @@ fn store_video(conn: &Connection, file: FileId, identity: Identity) -> Result<()
     Ok(())
 }
 
-/// The series called `show`, created if needed.
-fn series_for(conn: &Connection, show: &str, tmdb_id: Option<i64>) -> Result<i64> {
-    let key = match_key(show);
+fn store_track(conn: &Connection, file: FileId, track: &TrackInfo) -> Result<()> {
+    let artist = named_row(conn, "artist", &track.album_artist)?;
+    let album_key = match_key(&track.album);
     conn.execute(
-        "INSERT INTO series (name, match_key, tmdb_id) VALUES (?1, ?2, ?3)
-         ON CONFLICT (match_key) DO NOTHING",
-        params![show, key, tmdb_id],
+        "INSERT INTO album (artist_id, title, match_key, year) VALUES (?1, ?2, ?3, ?4)
+         ON CONFLICT (artist_id, match_key) DO UPDATE SET year = coalesce(album.year, excluded.year)",
+        params![artist, track.album, album_key, track.year],
     )?;
-    let (id, name, known_tmdb_id): (i64, String, Option<i64>) = conn.query_row(
-        "SELECT id, name, tmdb_id FROM series WHERE match_key = ?1",
+    let album: i64 = conn.query_row(
+        "SELECT id FROM album WHERE artist_id = ?1 AND match_key = ?2",
+        params![artist, album_key],
+        |row| row.get(0),
+    )?;
+    conn.execute(
+        "INSERT INTO track (album_id, file_id, disc_number, number, title, artist_name, duration_seconds)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+         ON CONFLICT (file_id) DO UPDATE SET
+             album_id = excluded.album_id, disc_number = excluded.disc_number,
+             number = excluded.number, title = excluded.title,
+             artist_name = excluded.artist_name, duration_seconds = excluded.duration_seconds",
+        params![
+            album,
+            file,
+            track.disc_number,
+            track.number,
+            track.title,
+            track.track_artist,
+            track.duration_seconds
+        ],
+    )?;
+    Ok(())
+}
+
+/// The row of `table` named `name`, matched on its `match_key`, created if
+/// needed. "Pioneer One" reads better than "pioneer one": a name with
+/// capitals replaces one without.
+fn named_row(conn: &Connection, table: &str, name: &str) -> Result<i64> {
+    let key = match_key(name);
+    conn.execute(
+        &format!(
+            "INSERT INTO {table} (name, match_key) VALUES (?1, ?2) ON CONFLICT (match_key) DO NOTHING"
+        ),
+        params![name, key],
+    )?;
+    let (id, known_name): (i64, String) = conn.query_row(
+        &format!("SELECT id, name FROM {table} WHERE match_key = ?1"),
         [&key],
-        |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        |row| Ok((row.get(0)?, row.get(1)?)),
     )?;
-    // "Pioneer One" reads better than "pioneer one": keep a name with capitals.
-    if name.chars().all(|c| !c.is_uppercase()) && show.chars().any(char::is_uppercase) {
+    if known_name.chars().all(|c| !c.is_uppercase()) && name.chars().any(char::is_uppercase) {
         conn.execute(
-            "UPDATE series SET name = ?2 WHERE id = ?1",
-            params![id, show],
+            &format!("UPDATE {table} SET name = ?2 WHERE id = ?1"),
+            params![id, name],
         )?;
     }
-    if let (Some(tmdb_id), None) = (tmdb_id, known_tmdb_id) {
+    Ok(id)
+}
+
+/// The series called `show`, created if needed.
+fn series_for(conn: &Connection, show: &str, tmdb_id: Option<i64>) -> Result<i64> {
+    let id = named_row(conn, "series", show)?;
+    if let Some(tmdb_id) = tmdb_id {
         conn.execute(
-            "UPDATE series SET tmdb_id = ?2 WHERE id = ?1",
+            "UPDATE series SET tmdb_id = ?2 WHERE id = ?1 AND tmdb_id IS NULL",
             params![id, tmdb_id],
         )?;
     }
@@ -695,7 +757,7 @@ mod tests {
             size: 1,
             modified_ns: 1,
         };
-        add_file(&library.conn, source, &file, 0).unwrap();
+        add_file(&library.conn, source, folder.path(), &file, 0).unwrap();
         library
             .conn
             .execute_batch(
@@ -711,7 +773,7 @@ mod tests {
             modified_ns: 2,
         };
         let id = FileId::new(1);
-        change_file(&library.conn, id, &renamed).unwrap();
+        change_file(&library.conn, id, folder.path(), &renamed).unwrap();
         let unchanged: (Option<i64>, Option<String>) = library
             .conn
             .query_row("SELECT tmdb_id, overview FROM movie", [], |row| {
