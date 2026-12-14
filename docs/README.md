@@ -17,6 +17,8 @@ To install, build and run Phenakistiscope, start with the [README](../README.md)
 | Page | What it covers |
 | --- | --- |
 | [Architecture](technical/architecture.md) | The components, how data moves between them, and the threads and processes they run in |
+| [Data model](technical/data-model.md) | Every table of the library and its fields: sources, files, films, series, seasons, episodes, cast, artists, albums, tracks, playback state and corrections |
+| [Media library](technical/media-library.md) | Sources and SMB shares, the scan algorithm, the recognition rules, and the metadata and image cache strategy |
 | [CI/CD pipeline](technical/ci-cd.md) | What runs on every pull request and every merge, and how to reproduce it locally |
 | [Performance](technical/performance.md) | The time to scan a 1,000-file library, and how to measure it again |
 | [Playback](technical/playback.md) | The playback engine, supported formats, audio tracks and subtitles, and resuming |
@@ -26,8 +28,6 @@ Pages still to write, as the matching parts are built:
 
 | Page | What it will cover | Due |
 | --- | --- | --- |
-| Data model | The entities (source, media, film, series, season, episode, artist, album, track, extension) and every field | Suivi 2 |
-| Media library | The scan algorithm, the recognition rules, and the metadata and cache strategy | Suivi 2 |
 | Control API | Every command and event of the API, and pairing, with examples | Suivi 3 |
 | Phone remote | How the page is built, how it connects to the media center, and browser support | Suivi 3 |
 | Extensions and theme | The extension system, isolation, permissions, and the theme format | Suivi 3 |
