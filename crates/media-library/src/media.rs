@@ -307,21 +307,35 @@ impl Library {
 
     /// Where the player opens a file: its path on this machine.
     ///
-    /// `None` if the file is no longer in the library, or if its source isn't
-    /// a local folder.
+    /// For a file on an SMB share, the share is mounted first if needed, which
+    /// can take a few seconds. `None` if the file is no longer in the library,
+    /// or if its share can't be reached.
     pub fn file_path(&self, file: FileId) -> Result<Option<PathBuf>> {
-        let found: Option<(String, String, String)> = self
+        let found: Option<(String, String, Option<String>, String)> = self
             .conn
             .query_row(
-                "SELECT source.kind, source.location, file.path
+                "SELECT source.kind, source.location, source.username, file.path
                  FROM file JOIN source ON source.id = file.source_id WHERE file.id = ?1",
                 [file],
-                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
             )
             .optional()?;
-        Ok(found.and_then(|(kind, location, path)| {
-            (kind == "local").then(|| PathBuf::from(location).join(path))
-        }))
+        let Some((kind, location, username, path)) = found else {
+            return Ok(None);
+        };
+        if kind == "local" {
+            return Ok(Some(PathBuf::from(location).join(path)));
+        }
+        let Some(shares) = &self.shares else {
+            return Ok(None);
+        };
+        match shares.mount_source(&location, username.as_deref()) {
+            Ok(root) => Ok(Some(root.join(path))),
+            Err(error) => {
+                log::warn!("can't open {location}: {error:?}");
+                Ok(None)
+            }
+        }
     }
 }
 

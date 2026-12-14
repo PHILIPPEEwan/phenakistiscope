@@ -14,6 +14,17 @@ pub enum Error {
     #[error("{0}")]
     InvalidSource(crate::sources::InvalidSource),
 
+    /// A share the user tried to add was refused. The message says why and
+    /// what to do: show it next to its field.
+    #[error("{0}")]
+    InvalidShare(crate::shares::InvalidShare),
+
+    #[error("network shares are not available")]
+    SharesUnavailable,
+
+    #[error("the password couldn't be saved in the system keyring ({0})")]
+    Keyring(String),
+
     #[error("source {0} is no longer in the library")]
     UnknownSource(crate::SourceId),
 
