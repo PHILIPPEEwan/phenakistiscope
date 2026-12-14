@@ -20,6 +20,7 @@ To install, build and run Phenakistiscope, start with the [README](../README.md)
 | [CI/CD pipeline](technical/ci-cd.md) | What runs on every pull request and every merge, and how to reproduce it locally |
 | [Performance](technical/performance.md) | The time to scan a 1,000-file library, and how to measure it again |
 | [Playback](technical/playback.md) | The playback engine, supported formats, audio tracks and subtitles, and resuming |
+| [External APIs](technical/external-apis.md) | TMDB, MusicBrainz and the Cover Art Archive: getting a token, their terms of use, and the attribution they require |
 
 Pages still to write, as the matching parts are built:
 
