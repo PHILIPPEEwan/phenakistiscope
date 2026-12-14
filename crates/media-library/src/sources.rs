@@ -46,6 +46,14 @@ pub enum ScanStatus {
 }
 
 impl ScanStatus {
+    pub(crate) fn as_str(self) -> &'static str {
+        match self {
+            Self::Complete => "complete",
+            Self::Incomplete => "incomplete",
+            Self::Unreachable => "unreachable",
+        }
+    }
+
     fn parse(status: &str) -> rusqlite::Result<Self> {
         match status {
             "complete" => Ok(Self::Complete),

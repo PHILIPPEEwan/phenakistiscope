@@ -45,3 +45,28 @@ id_type!(
     /// A source: a local folder or a network share.
     SourceId
 );
+
+id_type!(
+    /// A media file found on a source.
+    FileId
+);
+
+id_type!(
+    /// A film.
+    MovieId
+);
+
+id_type!(
+    /// A series.
+    SeriesId
+);
+
+id_type!(
+    /// A season of a series.
+    SeasonId
+);
+
+id_type!(
+    /// An episode of a series.
+    EpisodeId
+);

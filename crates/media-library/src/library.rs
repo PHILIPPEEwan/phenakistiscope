@@ -89,6 +89,15 @@ pub(crate) fn unix_now() -> i64 {
         .map_or(0, |since| since.as_secs() as i64)
 }
 
+/// Reduces a name to its lower-case letters and digits, so that
+/// `Pioneer.One` and `pioneer one` are recognized as the same series.
+pub(crate) fn match_key(name: &str) -> String {
+    name.chars()
+        .filter(|c| c.is_alphanumeric())
+        .flat_map(char::to_lowercase)
+        .collect()
+}
+
 /// Deletes the series, seasons, albums and artists left without any media,
 /// after files or sources were deleted.
 pub(crate) fn delete_orphans(conn: &Connection) -> rusqlite::Result<()> {
