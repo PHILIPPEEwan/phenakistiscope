@@ -2,6 +2,7 @@
 //!
 //! ```sh
 //! cargo run -p media-library --example library -- add ~/Videos
+//! cargo run -p media-library --example library -- add-share smb://nas/media user password
 //! cargo run -p media-library --example library -- scan
 //! TMDB_API_TOKEN=... cargo run -p media-library --example library -- fetch
 //! cargo run -p media-library --example library -- list
@@ -11,7 +12,7 @@
 //! file named by `LIBRARY`, and its images in an `images` folder next to it.
 
 use anyhow::{Context, bail};
-use media_library::{ImageCache, Library, MetadataSources, MusicBrainz, Tmdb};
+use media_library::{ImageCache, Library, MetadataSources, MusicBrainz, Shares, Tmdb};
 use std::path::{Path, PathBuf};
 
 fn main() -> anyhow::Result<()> {
@@ -20,6 +21,7 @@ fn main() -> anyhow::Result<()> {
         std::env::var_os("LIBRARY").map_or_else(|| PathBuf::from("library.sqlite3"), PathBuf::from);
     let mut library =
         Library::open(&database).with_context(|| format!("opening {}", database.display()))?;
+    library.use_shares(Shares::system());
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     match arguments
         .iter()
@@ -29,6 +31,10 @@ fn main() -> anyhow::Result<()> {
     {
         ["add", folder] => {
             let source = library.add_local_source(Path::new(folder))?;
+            println!("Added {} ({}).", source.name, source.location);
+        }
+        ["add-share", address, username, password] => {
+            let source = library.add_smb_source(address, username, password)?;
             println!("Added {} ({}).", source.name, source.location);
         }
         ["scan"] => {
@@ -79,7 +85,9 @@ fn main() -> anyhow::Result<()> {
             }
         }
         ["list"] => list(&library, &ImageCache::new(image_folder(&database)))?,
-        _ => bail!("usage: library add <folder> | scan | fetch | list"),
+        _ => bail!(
+            "usage: library add <folder> | add-share <address> <user> <password> | scan | fetch | list"
+        ),
     }
     Ok(())
 }
