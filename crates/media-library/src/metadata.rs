@@ -5,11 +5,15 @@
 //! - TMDB's terms forbid keeping its data for more than 6 months: data that
 //!   old, which couldn't be refreshed, is deleted. The item keeps what was
 //!   recognized from its file, and the user's own state.
-//! - When an API doesn't answer, fetching stops, the library keeps what it
-//!   has, and the next run tries again. Nothing waits for the network.
+//! - Albums are fetched once, and again only when the user asks for it:
+//!   MusicBrainz asks applications not to poll it for changes.
+//! - When an API doesn't answer, fetching from it stops, the library keeps
+//!   what it has, and the next run tries again. Nothing waits for the network.
 
 use crate::Result;
 use crate::library::{Library, unix_now};
+use crate::music::{UNKNOWN_ALBUM, UNKNOWN_ARTIST};
+use crate::musicbrainz::{MusicBrainz, MusicBrainzError};
 use crate::tmdb::{CastMemberMetadata, MovieMetadata, SeriesMetadata, Tmdb, TmdbError};
 use rusqlite::{Connection, params};
 use std::path::PathBuf;
@@ -39,6 +43,7 @@ const EPISODE_TMDB_DATA: &str = "tmdb_title = NULL, overview = NULL, runtime_min
 #[derive(Clone, Default)]
 pub struct MetadataSources {
     pub tmdb: Option<Tmdb>,
+    pub musicbrainz: Option<MusicBrainz>,
 }
 
 /// What a metadata run did.
@@ -51,8 +56,8 @@ pub struct MetadataReport {
     pub not_found: usize,
     /// Items whose TMDB data expired and was deleted.
     pub expired: usize,
-    /// Why fetching stopped early, in words for the user.
-    pub problem: Option<String>,
+    /// Why fetching from a source stopped early, in words for the user.
+    pub problems: Vec<String>,
 }
 
 /// Progress of a metadata run.
@@ -81,6 +86,26 @@ enum Pending {
         number: i64,
         series_tmdb_id: i64,
     },
+    Album {
+        id: i64,
+        title: String,
+        artist: String,
+    },
+}
+
+/// Why fetching from one source stopped.
+enum Stop {
+    Tmdb(TmdbError),
+    MusicBrainz(MusicBrainzError),
+}
+
+impl Stop {
+    fn describe(&self) -> String {
+        match self {
+            Self::Tmdb(error) => error.describe(),
+            Self::MusicBrainz(error) => error.describe(),
+        }
+    }
 }
 
 impl Library {
@@ -102,56 +127,145 @@ impl Library {
         progress: &mut dyn FnMut(MetadataProgress),
     ) -> Result<MetadataReport> {
         let mut report = MetadataReport::default();
-        if let Some(tmdb) = &sources.tmdb {
-            self.fetch_tmdb(tmdb, now, &mut report, progress)?;
+        let tmdb_items = match &sources.tmdb {
+            Some(_) => self.pending_tmdb(now)?,
+            None => Vec::new(),
+        };
+        let album_items = match &sources.musicbrainz {
+            Some(_) => self.pending_albums()?,
+            None => Vec::new(),
+        };
+        let total = tmdb_items.len() + album_items.len();
+        let mut done = 0;
+        progress(MetadataProgress { done, total });
+        for items in [tmdb_items, album_items] {
+            let mut left = items.len();
+            for item in items {
+                match self.fetch_one(sources, now, item)? {
+                    Ok(true) => report.fetched += 1,
+                    Ok(false) => report.not_found += 1,
+                    Err(stop) => {
+                        // This source is down: skip its other items.
+                        log::warn!("metadata: stopped: {}", stop.describe());
+                        report.problems.push(stop.describe());
+                        done += left;
+                        progress(MetadataProgress { done, total });
+                        break;
+                    }
+                }
+                left -= 1;
+                done += 1;
+                progress(MetadataProgress { done, total });
+            }
         }
         report.expired = self.delete_expired_tmdb_data(now)?;
         log::info!("metadata: {report:?}");
         Ok(report)
     }
 
-    fn fetch_tmdb(
+    /// Fetches one item. `Ok(Ok(false))` when the API doesn't know it.
+    fn fetch_one(
         &mut self,
-        tmdb: &Tmdb,
+        sources: &MetadataSources,
         now: i64,
-        report: &mut MetadataReport,
-        progress: &mut dyn FnMut(MetadataProgress),
-    ) -> Result<()> {
-        let pending = self.pending_tmdb(now)?;
-        let total = pending.len();
-        progress(MetadataProgress { done: 0, total });
-        for (done, item) in pending.into_iter().enumerate() {
-            let outcome = match item {
-                Pending::Movie {
-                    id,
-                    title,
-                    year,
-                    tmdb_id,
-                } => self.fetch_movie(tmdb, now, id, &title, year, tmdb_id),
-                Pending::Series { id, name, tmdb_id } => {
-                    self.fetch_series(tmdb, now, id, &name, tmdb_id)
-                }
-                Pending::Season {
-                    id,
-                    number,
-                    series_tmdb_id,
-                } => self.fetch_season(tmdb, now, id, series_tmdb_id, number),
-            };
-            match outcome? {
-                Ok(true) => report.fetched += 1,
-                Ok(false) => report.not_found += 1,
-                Err(error) => {
-                    log::warn!("metadata: stopped: {error:?}");
-                    report.problem = Some(error.describe());
-                    break;
-                }
+        item: Pending,
+    ) -> Result<Result<bool, Stop>> {
+        let tmdb = || sources.tmdb.as_ref().expect("TMDB items need TMDB");
+        Ok(match item {
+            Pending::Movie {
+                id,
+                title,
+                year,
+                tmdb_id,
+            } => self
+                .fetch_movie(tmdb(), now, id, &title, year, tmdb_id)?
+                .map_err(Stop::Tmdb),
+            Pending::Series { id, name, tmdb_id } => self
+                .fetch_series(tmdb(), now, id, &name, tmdb_id)?
+                .map_err(Stop::Tmdb),
+            Pending::Season {
+                id,
+                number,
+                series_tmdb_id,
+            } => self
+                .fetch_season(tmdb(), now, id, series_tmdb_id, number)?
+                .map_err(Stop::Tmdb),
+            Pending::Album { id, title, artist } => {
+                let musicbrainz = sources
+                    .musicbrainz
+                    .as_ref()
+                    .expect("album items need MusicBrainz");
+                self.fetch_album(musicbrainz, now, id, &title, &artist)?
+                    .map_err(Stop::MusicBrainz)
             }
-            progress(MetadataProgress {
-                done: done + 1,
-                total,
-            });
-        }
-        Ok(())
+        })
+    }
+
+    /// Every album never fetched, except those with no real name to search.
+    fn pending_albums(&self) -> Result<Vec<Pending>> {
+        let mut statement = self.conn.prepare(
+            "SELECT album.id, album.title, artist.name FROM album
+             JOIN artist ON artist.id = album.artist_id
+             WHERE album.fetched_at IS NULL AND album.title <> ?1 AND artist.name <> ?2
+             ORDER BY album.id",
+        )?;
+        let albums = statement
+            .query_map([UNKNOWN_ALBUM, UNKNOWN_ARTIST], |row| {
+                Ok(Pending::Album {
+                    id: row.get(0)?,
+                    title: row.get(1)?,
+                    artist: row.get(2)?,
+                })
+            })?
+            .collect::<rusqlite::Result<_>>()?;
+        Ok(albums)
+    }
+
+    /// Fetches one album and the address of its cover.
+    fn fetch_album(
+        &mut self,
+        musicbrainz: &MusicBrainz,
+        now: i64,
+        id: i64,
+        title: &str,
+        artist: &str,
+    ) -> Result<Result<bool, MusicBrainzError>> {
+        let found = match musicbrainz.find_album(artist, title) {
+            Ok(found) => found,
+            Err(error) => return Ok(Err(error)),
+        };
+        let transaction = self.conn.transaction()?;
+        let fetched = match found {
+            Some(metadata) => {
+                transaction.execute(
+                    "UPDATE album SET musicbrainz_id = ?2, cover_url = ?3,
+                            year = coalesce(year, ?4), fetched_at = ?5
+                     WHERE id = ?1",
+                    params![
+                        id,
+                        metadata.release_id,
+                        metadata.cover_url,
+                        metadata.year,
+                        now
+                    ],
+                )?;
+                transaction.execute(
+                    "UPDATE artist SET musicbrainz_id = coalesce(musicbrainz_id, ?2)
+                     WHERE id = (SELECT artist_id FROM album WHERE id = ?1)",
+                    params![id, metadata.artist_id],
+                )?;
+                true
+            }
+            None => {
+                transaction.execute(
+                    "UPDATE album SET fetched_at = ?2 WHERE id = ?1",
+                    params![id, now],
+                )?;
+                false
+            }
+        };
+        transaction.commit()?;
+        Ok(Ok(fetched))
     }
 
     /// Every film, series and season to fetch from TMDB, films first.
@@ -524,6 +638,7 @@ mod tests {
         let http = Arc::new(SintelOnly::default());
         let sources = MetadataSources {
             tmdb: Some(Tmdb::with_http(http, "token", "en-US")),
+            musicbrainz: None,
         };
         let mut library = library_with_sintel();
         let start = 1_000_000_000;
@@ -551,6 +666,7 @@ mod tests {
         let http = Arc::new(SintelOnly::default());
         let sources = MetadataSources {
             tmdb: Some(Tmdb::with_http(http.clone(), "token", "en-US")),
+            musicbrainz: None,
         };
         let mut library = library_with_sintel();
         let start = 1_000_000_000;

@@ -77,3 +77,29 @@ impl Http for NetworkHttp {
         Ok(HttpResponse { status, body })
     }
 }
+
+/// Percent-encodes a query value.
+pub(crate) fn encode(value: &str) -> String {
+    let mut encoded = String::with_capacity(value.len());
+    for byte in value.bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                encoded.push(char::from(byte));
+            }
+            _ => encoded.push_str(&format!("%{byte:02X}")),
+        }
+    }
+    encoded
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn encodes_query_values() {
+        assert_eq!(encode("Pioneer One"), "Pioneer%20One");
+        assert_eq!(encode("Amélie & co"), "Am%C3%A9lie%20%26%20co");
+        assert_eq!(encode("fr-FR"), "fr-FR");
+    }
+}

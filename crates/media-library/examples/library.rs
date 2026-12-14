@@ -11,7 +11,7 @@
 //! file named by `LIBRARY`.
 
 use anyhow::{Context, bail};
-use media_library::{Library, MetadataSources, Tmdb};
+use media_library::{Library, MetadataSources, MusicBrainz, Tmdb};
 use std::path::{Path, PathBuf};
 
 fn main() -> anyhow::Result<()> {
@@ -50,9 +50,15 @@ fn main() -> anyhow::Result<()> {
             }
         }
         ["fetch"] => {
-            let token = std::env::var("TMDB_API_TOKEN").context("TMDB_API_TOKEN is not set")?;
+            let tmdb = std::env::var("TMDB_API_TOKEN")
+                .ok()
+                .map(|token| Tmdb::new(token, "en-US"));
+            if tmdb.is_none() {
+                eprintln!("TMDB_API_TOKEN is not set: films and series are skipped.");
+            }
             let sources = MetadataSources {
-                tmdb: Some(Tmdb::new(token, "en-US")),
+                tmdb,
+                musicbrainz: Some(MusicBrainz::new()),
             };
             let report = library.fetch_metadata(&sources, &mut |progress| {
                 eprint!("\r{}/{}", progress.done, progress.total);
@@ -62,7 +68,7 @@ fn main() -> anyhow::Result<()> {
                 "{} fetched, {} not found, {} expired",
                 report.fetched, report.not_found, report.expired
             );
-            if let Some(problem) = report.problem {
+            for problem in report.problems {
                 println!("{problem}");
             }
         }

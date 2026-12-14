@@ -1,0 +1,59 @@
+{
+  "created": "2026-12-14T06:00:49.639Z",
+  "count": 1,
+  "offset": 0,
+  "releases": [
+    {
+      "id": "3fc0d740-81f4-495d-ab11-313833373ad5",
+      "score": 100,
+      "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+      "packaging-id": "119eba76-b343-3e02-a292-f0f00644bb9b",
+      "artist-credit-id": "980f507c-b0f5-35ae-ad86-5b0a9db9bea8",
+      "count": 1,
+      "title": "Elephants Dream",
+      "status": "Official",
+      "packaging": "None",
+      "text-representation": {
+        "language": "eng",
+        "script": "Latn"
+      },
+      "artist-credit": [
+        {
+          "name": "Jan Morgenstern",
+          "artist": {
+            "id": "6938a39c-c984-4ae4-ae39-ad372519e809",
+            "name": "Jan Morgenstern",
+            "sort-name": "Morgenstern, Jan"
+          }
+        }
+      ],
+      "release-group": {
+        "id": "8c1d629b-aeb5-3631-8e1b-bb45222b10a5",
+        "title": "Elephants Dream",
+        "secondary-types": [
+          "Soundtrack"
+        ],
+        "secondary-type-ids": [
+          "22a628ad-c082-3c4f-b1b6-d41665107b88"
+        ]
+      },
+      "date": "2006",
+      "country": "XW",
+      "release-events": [
+        {
+          "date": "2006",
+          "area": {
+            "id": "525d4e18-3d00-31b9-a58b-a146a916de8f",
+            "name": "[Worldwide]",
+            "sort-name": "[Worldwide]",
+            "iso-3166-1-codes": [
+              "XW"
+            ]
+          }
+        }
+      ],
+      "barcode": "",
+      "track-count": 7
+    }
+  ]
+}
