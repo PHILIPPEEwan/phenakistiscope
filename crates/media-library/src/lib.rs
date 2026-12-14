@@ -7,6 +7,7 @@ mod error;
 pub mod filename;
 pub mod http;
 mod ids;
+mod images;
 mod library;
 mod media;
 mod metadata;
@@ -20,9 +21,12 @@ pub use error::{Error, Result};
 pub use ids::{
     AlbumId, ArtistId, EpisodeId, FileId, MovieId, SeasonId, SeriesId, SourceId, TrackId,
 };
+pub use images::ImageCache;
 pub use library::Library;
 pub use media::{Album, CastMember, Episode, Movie, Season, Series, Track};
-pub use metadata::{MetadataProgress, MetadataReport, MetadataSources, spawn_fetch_metadata};
+pub use metadata::{
+    MetadataProgress, MetadataReport, MetadataSources, Refetch, spawn_fetch_metadata,
+};
 pub use musicbrainz::MusicBrainz;
 pub use scan::{ScanProgress, ScanReport, spawn_scan};
 pub use sources::{InvalidSource, ScanStatus, Source, SourceKind};

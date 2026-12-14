@@ -7,15 +7,20 @@
 //!   recognized from its file, and the user's own state.
 //! - Albums are fetched once, and again only when the user asks for it:
 //!   MusicBrainz asks applications not to poll it for changes.
+//! - Images are downloaded into the [`ImageCache`] once, and deleted when no
+//!   item uses them any more.
 //! - When an API doesn't answer, fetching from it stops, the library keeps
 //!   what it has, and the next run tries again. Nothing waits for the network.
 
 use crate::Result;
+use crate::ids::{AlbumId, MovieId, SeriesId};
+use crate::images::{ImageCache, ImageError};
 use crate::library::{Library, unix_now};
 use crate::music::{UNKNOWN_ALBUM, UNKNOWN_ARTIST};
 use crate::musicbrainz::{MusicBrainz, MusicBrainzError};
 use crate::tmdb::{CastMemberMetadata, MovieMetadata, SeriesMetadata, Tmdb, TmdbError};
 use rusqlite::{Connection, params};
+use std::collections::HashSet;
 use std::path::PathBuf;
 use std::thread::JoinHandle;
 
@@ -44,6 +49,16 @@ const EPISODE_TMDB_DATA: &str = "tmdb_title = NULL, overview = NULL, runtime_min
 pub struct MetadataSources {
     pub tmdb: Option<Tmdb>,
     pub musicbrainz: Option<MusicBrainz>,
+    /// Where images are downloaded. Without it, only their addresses are kept.
+    pub images: Option<ImageCache>,
+}
+
+/// An item whose metadata can be fetched again on request.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Refetch {
+    Movie(MovieId),
+    Series(SeriesId),
+    Album(AlbumId),
 }
 
 /// What a metadata run did.
@@ -56,6 +71,12 @@ pub struct MetadataReport {
     pub not_found: usize,
     /// Items whose TMDB data expired and was deleted.
     pub expired: usize,
+    /// Images downloaded into the cache.
+    pub images_downloaded: usize,
+    /// Images the servers don't have: the interface shows a placeholder.
+    pub images_missing: usize,
+    /// Cached images no item uses any more, deleted.
+    pub images_removed: usize,
     /// Why fetching from a source stopped early, in words for the user.
     pub problems: Vec<String>,
 }
@@ -159,8 +180,89 @@ impl Library {
             }
         }
         report.expired = self.delete_expired_tmdb_data(now)?;
+        if let Some(cache) = &sources.images {
+            self.download_images(cache, &mut report, done, progress)?;
+            report.images_removed = self.clean_image_cache(cache)?;
+        }
         log::info!("metadata: {report:?}");
         Ok(report)
+    }
+
+    /// Downloads the images not in the cache yet.
+    fn download_images(
+        &self,
+        cache: &ImageCache,
+        report: &mut MetadataReport,
+        done: usize,
+        progress: &mut dyn FnMut(MetadataProgress),
+    ) -> Result<()> {
+        let pending: Vec<String> = self
+            .image_urls()?
+            .into_iter()
+            .filter(|url| cache.cached(url).is_none() && !cache.recently_missing(url))
+            .collect();
+        let total = done + pending.len();
+        for (index, url) in pending.iter().enumerate() {
+            match cache.download(url) {
+                Ok(_) => report.images_downloaded += 1,
+                Err(ImageError::NotFound) => report.images_missing += 1,
+                Err(error) => {
+                    log::warn!("images: stopped: {error:?}");
+                    report.problems.push(error.describe());
+                    break;
+                }
+            }
+            progress(MetadataProgress {
+                done: done + index + 1,
+                total,
+            });
+        }
+        Ok(())
+    }
+
+    /// The address of every image the library uses.
+    fn image_urls(&self) -> Result<HashSet<String>> {
+        let mut statement = self.conn.prepare(
+            "SELECT poster_url FROM movie UNION SELECT backdrop_url FROM movie
+             UNION SELECT poster_url FROM series UNION SELECT backdrop_url FROM series
+             UNION SELECT poster_url FROM season UNION SELECT still_url FROM episode
+             UNION SELECT cover_url FROM album UNION SELECT profile_url FROM cast_member",
+        )?;
+        let urls = statement
+            .query_map([], |row| row.get::<_, Option<String>>(0))?
+            .filter_map(|url| url.transpose())
+            .collect::<rusqlite::Result<_>>()?;
+        Ok(urls)
+    }
+
+    /// Deletes the cached images no item uses any more. Returns how many.
+    pub fn clean_image_cache(&self, cache: &ImageCache) -> Result<usize> {
+        let removed = cache.remove_unused(&self.image_urls()?)?;
+        if removed > 0 {
+            log::info!("removed {removed} unused images from the cache");
+        }
+        Ok(removed)
+    }
+
+    /// Fetches this item's metadata again at the next metadata run, as when
+    /// the user asks for it.
+    pub fn refetch(&self, item: Refetch) -> Result<()> {
+        let (table, id) = match item {
+            Refetch::Movie(id) => ("movie", id.get()),
+            Refetch::Series(id) => ("series", id.get()),
+            Refetch::Album(id) => ("album", id.get()),
+        };
+        self.conn.execute(
+            &format!("UPDATE {table} SET fetched_at = NULL WHERE id = ?1"),
+            [id],
+        )?;
+        if let Refetch::Series(id) = item {
+            self.conn.execute(
+                "UPDATE season SET fetched_at = NULL WHERE series_id = ?1",
+                [id],
+            )?;
+        }
+        Ok(())
     }
 
     /// Fetches one item. `Ok(Ok(false))` when the API doesn't know it.
@@ -639,6 +741,7 @@ mod tests {
         let sources = MetadataSources {
             tmdb: Some(Tmdb::with_http(http, "token", "en-US")),
             musicbrainz: None,
+            images: None,
         };
         let mut library = library_with_sintel();
         let start = 1_000_000_000;
@@ -667,6 +770,7 @@ mod tests {
         let sources = MetadataSources {
             tmdb: Some(Tmdb::with_http(http.clone(), "token", "en-US")),
             musicbrainz: None,
+            images: None,
         };
         let mut library = library_with_sintel();
         let start = 1_000_000_000;

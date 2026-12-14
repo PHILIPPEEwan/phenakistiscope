@@ -8,10 +8,10 @@
 //! ```
 //!
 //! The library is stored in `library.sqlite3` in the current folder, or in the
-//! file named by `LIBRARY`.
+//! file named by `LIBRARY`, and its images in an `images` folder next to it.
 
 use anyhow::{Context, bail};
-use media_library::{Library, MetadataSources, MusicBrainz, Tmdb};
+use media_library::{ImageCache, Library, MetadataSources, MusicBrainz, Tmdb};
 use std::path::{Path, PathBuf};
 
 fn main() -> anyhow::Result<()> {
@@ -59,26 +59,37 @@ fn main() -> anyhow::Result<()> {
             let sources = MetadataSources {
                 tmdb,
                 musicbrainz: Some(MusicBrainz::new()),
+                images: Some(ImageCache::new(image_folder(&database))),
             };
             let report = library.fetch_metadata(&sources, &mut |progress| {
                 eprint!("\r{}/{}", progress.done, progress.total);
             })?;
             eprintln!();
             println!(
-                "{} fetched, {} not found, {} expired",
-                report.fetched, report.not_found, report.expired
+                "{} fetched, {} not found, {} expired, {} images downloaded, {} missing, {} removed",
+                report.fetched,
+                report.not_found,
+                report.expired,
+                report.images_downloaded,
+                report.images_missing,
+                report.images_removed
             );
             for problem in report.problems {
                 println!("{problem}");
             }
         }
-        ["list"] => list(&library)?,
+        ["list"] => list(&library, &ImageCache::new(image_folder(&database)))?,
         _ => bail!("usage: library add <folder> | scan | fetch | list"),
     }
     Ok(())
 }
 
-fn list(library: &Library) -> anyhow::Result<()> {
+/// The images are cached in an `images` folder next to the library.
+fn image_folder(database: &Path) -> PathBuf {
+    database.with_file_name("images")
+}
+
+fn list(library: &Library, images: &ImageCache) -> anyhow::Result<()> {
     println!("Films");
     for movie in library.movies()? {
         let year = movie
@@ -88,7 +99,10 @@ fn list(library: &Library) -> anyhow::Result<()> {
         let missing = if movie.missing { ", missing" } else { "" };
         println!("  {}{year}{missing}", movie.title);
         if let Some(poster) = movie.poster_url {
-            println!("    {poster}");
+            match images.cached(&poster) {
+                Some(file) => println!("    poster: {}", file.display()),
+                None => println!("    poster: {poster} (not downloaded)"),
+            }
         }
     }
     println!("Series");

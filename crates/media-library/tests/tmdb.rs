@@ -95,6 +95,7 @@ impl Fixture {
         MetadataSources {
             tmdb: Some(Tmdb::with_http(self.tmdb.clone(), "test-token", "en-US")),
             musicbrainz: None,
+            images: None,
         }
     }
 
@@ -220,6 +221,7 @@ fn a_new_episode_of_a_known_series_only_fetches_its_season() {
     let sources = MetadataSources {
         tmdb: Some(Tmdb::with_http(tmdb.clone(), "test-token", "en-US")),
         musicbrainz: None,
+        images: None,
     };
     library.fetch_metadata(&sources, &mut |_| {}).unwrap();
     let before = tmdb.requests().len();
