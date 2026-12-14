@@ -1,0 +1,420 @@
+# The demo media library: every file, where to download it, its license, and
+# the name to save it under. The demo library script reads this list.
+# README.md in this folder explains each field, and why some names are messy.
+
+[[media]]
+kind = "film"
+title = "Big Buck Bunny"
+year = 2008
+url = "https://archive.org/download/BigBuckBunny_124/Content/big_buck_bunny_720p_surround.avi"
+size = 332243668
+save_as = "Films/big_buck_bunny_720p_surround.avi"
+license = "CC BY 3.0"
+license_url = "https://creativecommons.org/licenses/by/3.0/"
+credit = "(c) copyright 2008, Blender Foundation, www.bigbuckbunny.org"
+source = "https://archive.org/details/BigBuckBunny_124"
+why = "Underscores instead of spaces, release tags after the title, and no year."
+
+[[media]]
+kind = "film"
+title = "Elephants Dream"
+year = 2006
+url = "https://download.blender.org/ED/elephantsdream-480-h264-st-aac.mov"
+size = 103636531
+save_as = "Films/elephantsdream-480-h264-st-aac.mov"
+license = "CC BY 2.5"
+license_url = "https://creativecommons.org/licenses/by/2.5/"
+credit = "(c) copyright 2006, Blender Foundation, Netherlands Media Art Institute, www.elephantsdream.org"
+source = "https://download.blender.org/ED/"
+why = "The title is glued into one word, so no search finds it. This is the one the user corrects by hand."
+
+[[media]]
+kind = "film"
+title = "Sintel"
+year = 2010
+url = "https://archive.org/download/Sintel/sintel-2048-stereo.mp4"
+size = 282690045
+save_as = "Films/Sintel.2010.2048.stereo.mp4"
+license = "CC BY 3.0"
+license_url = "https://creativecommons.org/licenses/by/3.0/"
+credit = "(c) copyright Blender Foundation, durian.blender.org"
+source = "https://archive.org/details/Sintel"
+why = "2048 is the picture width, but it looks like a year. The year is 2010."
+
+[[media]]
+kind = "film"
+title = "Tears of Steel"
+year = 2012
+url = "https://download.blender.org/demo/movies/ToS/tears_of_steel_720p.mov"
+size = 372178639
+save_as = "Films/tears_of_steel_720p.mov"
+license = "CC BY 3.0"
+license_url = "https://creativecommons.org/licenses/by/3.0/"
+credit = "(CC) Blender Foundation, mango.blender.org"
+source = "https://download.blender.org/demo/movies/ToS/"
+why = "Lower case and underscores, and no year."
+
+[[media]]
+kind = "film"
+title = "Cosmos Laundromat"
+year = 2015
+url = "https://archive.org/download/CosmosLaundromatFirstCycle/Cosmos%20Laundromat%20-%20First%20Cycle%20%281080p%29.mp4"
+size = 220087570
+save_as = "Films/Cosmos Laundromat - First Cycle (1080p).mp4"
+license = "CC BY 4.0"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+credit = "(c) Blender Foundation, gooseberry.blender.org"
+source = "https://archive.org/details/CosmosLaundromatFirstCycle"
+why = "A subtitle after a dash, and the resolution in parentheses, where the year usually goes."
+
+[[media]]
+kind = "film"
+title = "Caminandes: Gran Dillama"
+year = 2013
+url = "https://archive.org/download/Caminandes2GranDillama/02_gran_dillama_1080p.mp4"
+size = 125974946
+save_as = "Films/02_gran_dillama_1080p.mp4"
+license = "CC BY 3.0"
+license_url = "https://creativecommons.org/licenses/by/3.0/"
+credit = "(c) Blender Foundation, www.caminandes.com"
+source = "https://archive.org/details/Caminandes2GranDillama"
+why = "Starts with a number and leaves out the series name: a film, or episode 2 of something? Recognition offers both."
+
+[[media]]
+kind = "episode"
+title = "Pioneer One"
+year = 2010
+season = 1
+episode = 1
+url = "https://archive.org/download/pioneer.one.season1.720p.x264-vodo/Pioneer.One.SEASON1.720p.x264-VODO/Pioneer.One.S01E01.720p.x264-VODO.mp4"
+size = 180998866
+save_as = "Series/Pioneer One/Pioneer.One.S01E01.720p.x264-VODO.mp4"
+license = "CC BY-NC-SA 4.0"
+license_url = "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+credit = "Pioneer One, created by Josh Bernhard and Bracey Smith, released by VODO"
+source = "https://archive.org/details/pioneer.one.season1.720p.x264-vodo"
+why = "The usual naming of releases: dots, S01E01 and release tags."
+
+[[media]]
+kind = "episode"
+title = "Pioneer One"
+year = 2010
+season = 1
+episode = 2
+url = "https://archive.org/download/pioneer.one.season1.720p.x264-vodo/Pioneer.One.SEASON1.720p.x264-VODO/Pioneer.One.S01E02.720p.x264-VODO.mp4"
+size = 224326718
+save_as = "Series/Pioneer One/pioneer one 1x02.mp4"
+license = "CC BY-NC-SA 4.0"
+license_url = "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+credit = "Pioneer One, created by Josh Bernhard and Bracey Smith, released by VODO"
+source = "https://archive.org/details/pioneer.one.season1.720p.x264-vodo"
+why = "Lower case, and 1x02 numbering."
+
+[[media]]
+kind = "episode"
+title = "Pioneer One"
+year = 2010
+season = 1
+episode = 3
+url = "https://archive.org/download/pioneer.one.season1.720p.x264-vodo/Pioneer.One.SEASON1.720p.x264-VODO/Pioneer.One.S01E03.720p.x264-VODO.mp4"
+size = 183579869
+save_as = "Series/Pioneer One/Pioneer One - 103 - Alone in the Night.mp4"
+license = "CC BY-NC-SA 4.0"
+license_url = "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+credit = "Pioneer One, created by Josh Bernhard and Bracey Smith, released by VODO"
+source = "https://archive.org/details/pioneer.one.season1.720p.x264-vodo"
+why = "Season and episode glued together as 103, followed by the episode title."
+
+[[media]]
+kind = "track"
+artist = "Jan Morgenstern"
+album = "Elephants Dream"
+track = 1
+url = "https://download.blender.org/ED/1-TheWires.mp3"
+size = 1810560
+save_as = "Music/Jan Morgenstern/Elephants Dream/1-TheWires.mp3"
+license = "CC BY-NC-ND 2.5"
+license_url = "https://creativecommons.org/licenses/by-nc-nd/2.5/"
+credit = "Jan Morgenstern, score of Elephants Dream, www.elephantsdream.org"
+source = "https://download.blender.org/ED/"
+why = "MP3 with ID3 tags."
+
+[[media]]
+kind = "track"
+artist = "Jan Morgenstern"
+album = "Elephants Dream"
+track = 2
+url = "https://download.blender.org/ED/2-TypewriterDance.mp3"
+size = 1695872
+save_as = "Music/Jan Morgenstern/Elephants Dream/2-TypewriterDance.mp3"
+license = "CC BY-NC-ND 2.5"
+license_url = "https://creativecommons.org/licenses/by-nc-nd/2.5/"
+credit = "Jan Morgenstern, score of Elephants Dream, www.elephantsdream.org"
+source = "https://download.blender.org/ED/"
+why = "MP3 with ID3 tags."
+
+[[media]]
+kind = "track"
+artist = "Jan Morgenstern"
+album = "Elephants Dream"
+track = 3
+url = "https://download.blender.org/ED/3-TheSafestPlace.mp3"
+size = 1085568
+save_as = "Music/Jan Morgenstern/Elephants Dream/3-TheSafestPlace.mp3"
+license = "CC BY-NC-ND 2.5"
+license_url = "https://creativecommons.org/licenses/by-nc-nd/2.5/"
+credit = "Jan Morgenstern, score of Elephants Dream, www.elephantsdream.org"
+source = "https://download.blender.org/ED/"
+why = "MP3 with ID3 tags."
+
+[[media]]
+kind = "track"
+artist = "Jan Morgenstern"
+album = "Elephants Dream"
+track = 4
+url = "https://download.blender.org/ED/4-EmoCreates.mp3"
+size = 1450112
+save_as = "Music/Jan Morgenstern/Elephants Dream/4-EmoCreates.mp3"
+license = "CC BY-NC-ND 2.5"
+license_url = "https://creativecommons.org/licenses/by-nc-nd/2.5/"
+credit = "Jan Morgenstern, score of Elephants Dream, www.elephantsdream.org"
+source = "https://download.blender.org/ED/"
+why = "MP3 with ID3 tags."
+
+[[media]]
+kind = "track"
+artist = "Jan Morgenstern"
+album = "Elephants Dream"
+track = 5
+url = "https://download.blender.org/ED/5-EndTitle.mp3"
+size = 2193536
+save_as = "Music/Jan Morgenstern/Elephants Dream/5-EndTitle.mp3"
+license = "CC BY-NC-ND 2.5"
+license_url = "https://creativecommons.org/licenses/by-nc-nd/2.5/"
+credit = "Jan Morgenstern, score of Elephants Dream, www.elephantsdream.org"
+source = "https://download.blender.org/ED/"
+why = "MP3 with ID3 tags."
+
+[[media]]
+kind = "track"
+artist = "Jan Morgenstern"
+album = "Elephants Dream"
+track = 6
+url = "https://download.blender.org/ED/6-TeaserMusic.mp3"
+size = 1798272
+save_as = "Music/Jan Morgenstern/Elephants Dream/6-TeaserMusic.mp3"
+license = "CC BY-NC-ND 2.5"
+license_url = "https://creativecommons.org/licenses/by-nc-nd/2.5/"
+credit = "Jan Morgenstern, score of Elephants Dream, www.elephantsdream.org"
+source = "https://download.blender.org/ED/"
+why = "MP3 with ID3 tags."
+
+[[media]]
+kind = "track"
+artist = "Jan Morgenstern"
+album = "Elephants Dream"
+track = 7
+url = "https://download.blender.org/ED/7-Ambience.mp3"
+size = 2633856
+save_as = "Music/Jan Morgenstern/Elephants Dream/7-Ambience.mp3"
+license = "CC BY-NC-ND 2.5"
+license_url = "https://creativecommons.org/licenses/by-nc-nd/2.5/"
+credit = "Jan Morgenstern, score of Elephants Dream, www.elephantsdream.org"
+source = "https://download.blender.org/ED/"
+why = "MP3 with ID3 tags."
+
+[[media]]
+kind = "track"
+artist = "Joram Letwory"
+album = "Tears of Steel"
+track = 1
+url = "https://download.blender.org/demo/movies/ToS/Tears-Of-Steel-OST/01%2040%20years%20later.mp3"
+size = 1246480
+save_as = "Music/Joram Letwory/Tears of Steel/01 40 years later.mp3"
+license = "CC BY-ND 3.0"
+license_url = "https://creativecommons.org/licenses/by-nd/3.0/"
+credit = "(C) Joram Letwory, www.tearsofsteel.org"
+source = "https://download.blender.org/demo/movies/ToS/Tears-Of-Steel-OST/"
+why = "MP3 without artist or album tags: they come from the folder names."
+
+[[media]]
+kind = "track"
+artist = "Joram Letwory"
+album = "Tears of Steel"
+track = 2
+url = "https://download.blender.org/demo/movies/ToS/Tears-Of-Steel-OST/02%20The%20dome.mp3"
+size = 12446741
+save_as = "Music/Joram Letwory/Tears of Steel/02 The dome.mp3"
+license = "CC BY-ND 3.0"
+license_url = "https://creativecommons.org/licenses/by-nd/3.0/"
+credit = "(C) Joram Letwory, www.tearsofsteel.org"
+source = "https://download.blender.org/demo/movies/ToS/Tears-Of-Steel-OST/"
+why = "MP3 without artist or album tags: they come from the folder names."
+
+[[media]]
+kind = "track"
+artist = "Joram Letwory"
+album = "Tears of Steel"
+track = 3
+url = "https://download.blender.org/demo/movies/ToS/Tears-Of-Steel-OST/03%20The%20battle.mp3"
+size = 4926611
+save_as = "Music/Joram Letwory/Tears of Steel/03 The battle.mp3"
+license = "CC BY-ND 3.0"
+license_url = "https://creativecommons.org/licenses/by-nd/3.0/"
+credit = "(C) Joram Letwory, www.tearsofsteel.org"
+source = "https://download.blender.org/demo/movies/ToS/Tears-Of-Steel-OST/"
+why = "MP3 without artist or album tags: they come from the folder names."
+
+[[media]]
+kind = "track"
+artist = "Joram Letwory"
+album = "Tears of Steel"
+track = 4
+url = "https://download.blender.org/demo/movies/ToS/Tears-Of-Steel-OST/04%20End%20credits.mp3"
+size = 4126219
+save_as = "Music/Joram Letwory/Tears of Steel/04 End credits.mp3"
+license = "CC BY-ND 3.0"
+license_url = "https://creativecommons.org/licenses/by-nd/3.0/"
+credit = "(C) Joram Letwory, www.tearsofsteel.org"
+source = "https://download.blender.org/demo/movies/ToS/Tears-Of-Steel-OST/"
+why = "MP3 without artist or album tags: they come from the folder names."
+
+[[media]]
+kind = "track"
+artist = "Nine Inch Nails"
+album = "The Slip"
+track = 1
+url = "https://archive.org/download/nine_inch_nails_the_slip/01_999999.flac"
+size = 5760224
+save_as = "Music/Nine Inch Nails/The Slip/01_999999.flac"
+license = "CC BY-NC-SA 3.0 US"
+license_url = "https://creativecommons.org/licenses/by-nc-sa/3.0/us/"
+credit = "Nine Inch Nails, The Slip (2008), nin.com"
+source = "https://archive.org/details/nine_inch_nails_the_slip"
+why = "FLAC with Vorbis comments."
+
+[[media]]
+kind = "track"
+artist = "Nine Inch Nails"
+album = "The Slip"
+track = 2
+url = "https://archive.org/download/nine_inch_nails_the_slip/02_1000000.flac"
+size = 31241031
+save_as = "Music/Nine Inch Nails/The Slip/02_1000000.flac"
+license = "CC BY-NC-SA 3.0 US"
+license_url = "https://creativecommons.org/licenses/by-nc-sa/3.0/us/"
+credit = "Nine Inch Nails, The Slip (2008), nin.com"
+source = "https://archive.org/details/nine_inch_nails_the_slip"
+why = "FLAC with Vorbis comments."
+
+[[media]]
+kind = "track"
+artist = "Nine Inch Nails"
+album = "The Slip"
+track = 3
+url = "https://archive.org/download/nine_inch_nails_the_slip/03_letting_you.flac"
+size = 30841400
+save_as = "Music/Nine Inch Nails/The Slip/03_letting_you.flac"
+license = "CC BY-NC-SA 3.0 US"
+license_url = "https://creativecommons.org/licenses/by-nc-sa/3.0/us/"
+credit = "Nine Inch Nails, The Slip (2008), nin.com"
+source = "https://archive.org/details/nine_inch_nails_the_slip"
+why = "FLAC with Vorbis comments."
+
+[[media]]
+kind = "track"
+artist = "Nine Inch Nails"
+album = "The Slip"
+track = 4
+url = "https://archive.org/download/nine_inch_nails_the_slip/04_discipline.flac"
+size = 33821827
+save_as = "Music/Nine Inch Nails/The Slip/04_discipline.flac"
+license = "CC BY-NC-SA 3.0 US"
+license_url = "https://creativecommons.org/licenses/by-nc-sa/3.0/us/"
+credit = "Nine Inch Nails, The Slip (2008), nin.com"
+source = "https://archive.org/details/nine_inch_nails_the_slip"
+why = "FLAC with Vorbis comments."
+
+[[media]]
+kind = "track"
+artist = "Nine Inch Nails"
+album = "The Slip"
+track = 5
+url = "https://archive.org/download/nine_inch_nails_the_slip/05_echoplex.flac"
+size = 28710116
+save_as = "Music/Nine Inch Nails/The Slip/05_echoplex.flac"
+license = "CC BY-NC-SA 3.0 US"
+license_url = "https://creativecommons.org/licenses/by-nc-sa/3.0/us/"
+credit = "Nine Inch Nails, The Slip (2008), nin.com"
+source = "https://archive.org/details/nine_inch_nails_the_slip"
+why = "FLAC with Vorbis comments."
+
+[[media]]
+kind = "track"
+artist = "Nine Inch Nails"
+album = "The Slip"
+track = 6
+url = "https://archive.org/download/nine_inch_nails_the_slip/06_head_down.flac"
+size = 30444132
+save_as = "Music/Nine Inch Nails/The Slip/06_head_down.flac"
+license = "CC BY-NC-SA 3.0 US"
+license_url = "https://creativecommons.org/licenses/by-nc-sa/3.0/us/"
+credit = "Nine Inch Nails, The Slip (2008), nin.com"
+source = "https://archive.org/details/nine_inch_nails_the_slip"
+why = "FLAC with Vorbis comments."
+
+[[media]]
+kind = "track"
+artist = "Nine Inch Nails"
+album = "The Slip"
+track = 7
+url = "https://archive.org/download/nine_inch_nails_the_slip/07_lights_in_the_sky.flac"
+size = 10765748
+save_as = "Music/Nine Inch Nails/The Slip/07_lights_in_the_sky.flac"
+license = "CC BY-NC-SA 3.0 US"
+license_url = "https://creativecommons.org/licenses/by-nc-sa/3.0/us/"
+credit = "Nine Inch Nails, The Slip (2008), nin.com"
+source = "https://archive.org/details/nine_inch_nails_the_slip"
+why = "FLAC with Vorbis comments."
+
+[[media]]
+kind = "track"
+artist = "Nine Inch Nails"
+album = "The Slip"
+track = 8
+url = "https://archive.org/download/nine_inch_nails_the_slip/08_corona_radiata.flac"
+size = 27485327
+save_as = "Music/Nine Inch Nails/The Slip/08_corona_radiata.flac"
+license = "CC BY-NC-SA 3.0 US"
+license_url = "https://creativecommons.org/licenses/by-nc-sa/3.0/us/"
+credit = "Nine Inch Nails, The Slip (2008), nin.com"
+source = "https://archive.org/details/nine_inch_nails_the_slip"
+why = "FLAC with Vorbis comments."
+
+[[media]]
+kind = "track"
+artist = "Nine Inch Nails"
+album = "The Slip"
+track = 9
+url = "https://archive.org/download/nine_inch_nails_the_slip/09_the_four_of_us_are_dying.flac"
+size = 24727234
+save_as = "Music/Nine Inch Nails/The Slip/09_the_four_of_us_are_dying.flac"
+license = "CC BY-NC-SA 3.0 US"
+license_url = "https://creativecommons.org/licenses/by-nc-sa/3.0/us/"
+credit = "Nine Inch Nails, The Slip (2008), nin.com"
+source = "https://archive.org/details/nine_inch_nails_the_slip"
+why = "FLAC with Vorbis comments."
+
+[[media]]
+kind = "track"
+artist = "Nine Inch Nails"
+album = "The Slip"
+track = 10
+url = "https://archive.org/download/nine_inch_nails_the_slip/10_demon_seed.flac"
+size = 38305315
+save_as = "Music/Nine Inch Nails/The Slip/10_demon_seed.flac"
+license = "CC BY-NC-SA 3.0 US"
+license_url = "https://creativecommons.org/licenses/by-nc-sa/3.0/us/"
+credit = "Nine Inch Nails, The Slip (2008), nin.com"
+source = "https://archive.org/details/nine_inch_nails_the_slip"
+why = "FLAC with Vorbis comments."
