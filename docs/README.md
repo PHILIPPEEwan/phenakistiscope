@@ -18,6 +18,7 @@ To install, build and run Phenakistiscope, start with the [README](../README.md)
 | --- | --- |
 | [Architecture](technical/architecture.md) | The components, how data moves between them, and the threads and processes they run in |
 | [CI/CD pipeline](technical/ci-cd.md) | What runs on every pull request and every merge, and how to reproduce it locally |
+| [Performance](technical/performance.md) | The time to scan a 1,000-file library, and how to measure it again |
 | [Playback](technical/playback.md) | The playback engine, supported formats, audio tracks and subtitles, and resuming |
 
 Pages still to write, as the matching parts are built:
