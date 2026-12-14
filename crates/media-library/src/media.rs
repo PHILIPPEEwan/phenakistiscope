@@ -18,6 +18,7 @@ pub struct Movie {
     pub title: String,
     pub year: Option<i64>,
     pub overview: Option<String>,
+    pub genres: Vec<String>,
     pub runtime_minutes: Option<i64>,
     /// The average rating on TMDB, out of 10.
     pub rating: Option<f64>,
@@ -37,6 +38,7 @@ pub struct Series {
     pub id: SeriesId,
     pub name: String,
     pub overview: Option<String>,
+    pub genres: Vec<String>,
     pub first_aired: Option<String>,
     pub rating: Option<f64>,
     pub poster_url: Option<String>,
@@ -78,6 +80,14 @@ pub struct Episode {
     pub missing: bool,
 }
 
+/// Someone in the cast of a film or a series.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CastMember {
+    pub name: String,
+    pub character: Option<String>,
+    pub profile_url: Option<String>,
+}
+
 /// An album.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Album {
@@ -114,7 +124,7 @@ impl Library {
             "SELECT movie.id, file_id, coalesce(tmdb_title, title) AS shown_title,
                     coalesce(CAST(substr(release_date, 1, 4) AS INTEGER), year),
                     overview, runtime_minutes, rating, poster_url, backdrop_url, tmdb_id,
-                    favorite, missing_since IS NOT NULL, file.added_at
+                    favorite, missing_since IS NOT NULL, file.added_at, genres
              FROM movie JOIN file ON file.id = movie.file_id
              ORDER BY shown_title COLLATE NOCASE, movie.id",
         )?;
@@ -130,7 +140,8 @@ impl Library {
             "SELECT series.id, coalesce(tmdb_name, name) AS shown_name, overview, first_aired,
                     rating, poster_url, backdrop_url, tmdb_id, favorite,
                     (SELECT count(*) FROM episode JOIN season ON season.id = episode.season_id
-                     WHERE season.series_id = series.id)
+                     WHERE season.series_id = series.id),
+                    genres
              FROM series
              ORDER BY shown_name COLLATE NOCASE, series.id",
         )?;
@@ -140,6 +151,7 @@ impl Library {
                     id: row.get(0)?,
                     name: row.get(1)?,
                     overview: row.get(2)?,
+                    genres: genres(row.get(10)?),
                     first_aired: row.get(3)?,
                     rating: row.get(4)?,
                     poster_url: row.get(5)?,
@@ -207,6 +219,33 @@ impl Library {
             })?
             .collect::<rusqlite::Result<_>>()?;
         Ok(episodes)
+    }
+
+    /// The cast of a film, in billing order.
+    pub fn movie_cast(&self, movie: MovieId) -> Result<Vec<CastMember>> {
+        self.cast("movie_id", movie.get())
+    }
+
+    /// The cast of a series, in billing order.
+    pub fn series_cast(&self, series: SeriesId) -> Result<Vec<CastMember>> {
+        self.cast("series_id", series.get())
+    }
+
+    fn cast(&self, owner_column: &str, owner: i64) -> Result<Vec<CastMember>> {
+        let mut statement = self.conn.prepare_cached(&format!(
+            "SELECT name, character, profile_url FROM cast_member
+             WHERE {owner_column} = ?1 ORDER BY position"
+        ))?;
+        let cast = statement
+            .query_map([owner], |row| {
+                Ok(CastMember {
+                    name: row.get(0)?,
+                    character: row.get(1)?,
+                    profile_url: row.get(2)?,
+                })
+            })?
+            .collect::<rusqlite::Result<_>>()?;
+        Ok(cast)
     }
 
     /// Every album, by artist then by title.
@@ -293,6 +332,7 @@ fn movie_from_row(row: &Row<'_>) -> rusqlite::Result<Movie> {
         title: row.get(2)?,
         year: row.get(3)?,
         overview: row.get(4)?,
+        genres: genres(row.get(13)?),
         runtime_minutes: row.get(5)?,
         rating: row.get(6)?,
         poster_url: row.get(7)?,
@@ -302,4 +342,11 @@ fn movie_from_row(row: &Row<'_>) -> rusqlite::Result<Movie> {
         missing: row.get(11)?,
         added_at: row.get(12)?,
     })
+}
+
+/// The genres, stored as a JSON array of strings.
+fn genres(stored: Option<String>) -> Vec<String> {
+    stored
+        .and_then(|json| serde_json::from_str(&json).ok())
+        .unwrap_or_default()
 }

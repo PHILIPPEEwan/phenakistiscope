@@ -5,18 +5,23 @@
 
 mod error;
 pub mod filename;
+pub mod http;
 mod ids;
 mod library;
 mod media;
+mod metadata;
 mod music;
 mod scan;
 mod sources;
+mod tmdb;
 
 pub use error::{Error, Result};
 pub use ids::{
     AlbumId, ArtistId, EpisodeId, FileId, MovieId, SeasonId, SeriesId, SourceId, TrackId,
 };
 pub use library::Library;
-pub use media::{Album, Episode, Movie, Season, Series, Track};
+pub use media::{Album, CastMember, Episode, Movie, Season, Series, Track};
+pub use metadata::{MetadataProgress, MetadataReport, MetadataSources, spawn_fetch_metadata};
 pub use scan::{ScanProgress, ScanReport, spawn_scan};
 pub use sources::{InvalidSource, ScanStatus, Source, SourceKind};
+pub use tmdb::{TMDB_NOTICE, Tmdb};
