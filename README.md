@@ -4,7 +4,7 @@
 
 A media center for the living room. It organises your films, series and music, plays them on the TV, and is controlled from your phone's browser, with nothing to install on the phone.
 
-> **Status:** early development. Today the app plays one video fullscreen, with remote-style keys. The media library, the phone remote and extensions are being built: see [What works today](#what-works-today).
+> **Status:** early development. Today the app plays one video fullscreen, with remote-style keys, and the media library works on its own, from the command line. The TV views of the library, the phone remote and extensions are being built: see [What works today](#what-works-today).
 
 ![A film playing fullscreen in Phenakistiscope, with the playback status drawn over the video](docs/images/playback-spike.webp)
 
@@ -14,10 +14,10 @@ A media center for the living room. It organises your films, series and music, p
 
 | Part | State | Planned for |
 | --- | --- | --- |
-| Playback of a video file through libmpv, fullscreen, with keyboard controls | Works | |
-| Recognition of films and episodes from file names | Works, with tests | |
-| Media library: scanning folders and network shares, metadata, offline cache | Planned | Suivi 2 |
-| Linux package (Flatpak) built by CI | Planned | Suivi 2 |
+| Playback of a video file through libmpv, fullscreen, with keyboard controls, and a menu to choose the audio track and subtitles | Works | |
+| Media library: local folders and SMB shares, incremental scan, recognition of films, series and music, metadata from TMDB and MusicBrainz, offline image cache | Works, with tests, from the [command line](#try-the-media-library). See [Media library](docs/technical/media-library.md) | |
+| TV views of the library, and settings to add sources | Planned | |
+| Linux package (Flatpak) built by CI on every merge | Works | |
 | Phone remote and pairing | Planned | Suivi 3 |
 | Extensions | Planned | Suivi 3 |
 
@@ -25,7 +25,13 @@ The [project board](https://github.com/orgs/EpitechPGE3-2026/projects/603) track
 
 ## Requirements
 
-- **Linux**, with OpenGL graphics drivers. We develop on Fedora 44, and CI builds on Ubuntu 26.04.
+To install the package:
+
+- **Linux**, with OpenGL graphics drivers, and [Flatpak](https://flatpak.org/setup/) with the Flathub repository. We develop on Fedora 44, and CI builds on Ubuntu 26.04.
+- **For SMB shares:** GVfs with its SMB backend and FUSE: `gvfs-backends` and `gvfs-fuse` on Debian and Ubuntu, `gvfs-smb` and `gvfs-fuse` on Fedora. GNOME installs them by default.
+
+To build from source, instead of Flatpak:
+
 - **GTK 4.12 or later and libmpv**, with their development files, plus a C compiler and `pkg-config`. Fedora 40 or later and Ubuntu 24.04 or later ship a recent enough GTK.
 
   ```sh
@@ -39,7 +45,27 @@ The [project board](https://github.com/orgs/EpitechPGE3-2026/projects/603) track
 
 ## Install
 
-There is no package yet: the Flatpak built by CI comes with Suivi 2. Until then, build from source.
+### From the package
+
+Every merge to `main` builds a Flatpak package.
+
+1. On GitHub, open the **Actions** tab, select the **CD** workflow, then its latest run on `main`.
+2. Download the `phenakistiscope-x86_64.flatpak` artifact at the bottom of the run's page. GitHub delivers it as a zip: unzip it to get `phenakistiscope.flatpak`.
+3. Install it. The first time, Flatpak also downloads the GNOME runtime from Flathub, which takes a few minutes.
+
+   ```sh
+   flatpak install --user phenakistiscope.flatpak
+   ```
+
+4. Play a video from your `Videos` folder:
+
+   ```sh
+   flatpak run org.phenakistiscope.Phenakistiscope ~/Videos/film.mkv
+   ```
+
+The package can read your `Videos` and `Music` folders. [CI/CD pipeline](docs/technical/ci-cd.md#getting-the-package) explains how to play a file from anywhere else.
+
+### From source
 
 1. Install the [requirements](#requirements) above. To install Rust:
 
@@ -62,7 +88,15 @@ There is no package yet: the Flatpak built by CI comes with Suivi 2. Until then,
 
    The first build downloads the pinned Rust version and every dependency, and takes a few minutes. The app is then at `target/release/phenakistiscope`.
 
-There is nothing to configure yet. Later, metadata fetching will need a TheMovieDB token: copy [`.env.example`](.env.example) to `.env` and fill it in, as the comments in that file explain. Never commit `.env`.
+### Your TMDB token
+
+Posters, summaries and cast come from TMDB, which needs your own free token. [External APIs](docs/technical/external-apis.md#getting-a-token) explains how to get one in 5 minutes. Then put it in `.env`, at the root of the repository:
+
+```sh
+cp .env.example .env
+```
+
+Paste the token after `TMDB_API_TOKEN=`. Never commit `.env`: it is in `.gitignore`. Without a token, the library still works, with the titles read from the file names.
 
 ## Run
 
@@ -85,7 +119,28 @@ During development, `cargo run -p phenakistiscope -- path/to/video.mkv` builds a
 
 Subtitle files next to the video, or in a `Subs` folder, load by themselves when their name contains the video's name (`Film.en.srt`, `Film - French.srt`). [Playback](docs/technical/playback.md) explains how it works.
 
-A script that downloads a full legal demo library (films, a series and music, with their licenses) comes with Suivi 2.
+### Try the media library
+
+Until the TV app shows the library, a command-line tool builds one and lists it. Add a folder, scan it, fetch its metadata, then list what was found:
+
+```sh
+cargo run -p media-library --example library -- add ~/Videos
+cargo run -p media-library --example library -- scan
+cargo run -p media-library --example library -- fetch
+cargo run -p media-library --example library -- list
+```
+
+The library and its images are written to `target/library/`. `fetch` reads your TMDB token from `.env`. Run `scan` again after adding or removing files: only the changes are processed.
+
+### The demo library
+
+The [demo library](demo/README.md) is a set of legal media to try Phenakistiscope with: 6 films, 3 episodes of a series and 21 music tracks, under Creative Commons licenses, with deliberately messy file names. [`demo/library.toml`](demo/library.toml) lists every file with its address, its license and the name to save it under. The script that downloads it all is not written yet.
+
+To try a network share without a NAS, [`demo/samba/`](demo/samba/README.md) starts a Samba server in Docker that shares a folder, such as the demo library. Then add it with the tool:
+
+```sh
+cargo run -p media-library --example library -- add-share smb://localhost/media demo demo-password
+```
 
 ## Tests
 

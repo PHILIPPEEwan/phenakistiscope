@@ -4,12 +4,13 @@
 //! cargo run -p media-library --example library -- add ~/Videos
 //! cargo run -p media-library --example library -- add-share smb://nas/media user password
 //! cargo run -p media-library --example library -- scan
-//! TMDB_API_TOKEN=... cargo run -p media-library --example library -- fetch
+//! cargo run -p media-library --example library -- fetch
 //! cargo run -p media-library --example library -- list
 //! ```
 //!
-//! The library is stored in `library.sqlite3` in the current folder, or in the
-//! file named by `LIBRARY`, and its images in an `images` folder next to it.
+//! The library is stored in `target/library/library.sqlite3`, or in the file
+//! named by `LIBRARY`, and its images in an `images` folder next to it.
+//! `fetch` reads the TMDB token from `TMDB_API_TOKEN`, or else from `.env`.
 
 use anyhow::{Context, bail};
 use media_library::{ImageCache, Library, MetadataSources, MusicBrainz, Shares, Tmdb};
@@ -17,8 +18,10 @@ use std::path::{Path, PathBuf};
 
 fn main() -> anyhow::Result<()> {
     env_logger::init();
-    let database =
-        std::env::var_os("LIBRARY").map_or_else(|| PathBuf::from("library.sqlite3"), PathBuf::from);
+    let database = std::env::var_os("LIBRARY").map_or_else(
+        || Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/library/library.sqlite3"),
+        PathBuf::from,
+    );
     let mut library =
         Library::open(&database).with_context(|| format!("opening {}", database.display()))?;
     library.use_shares(Shares::system());
@@ -56,11 +59,11 @@ fn main() -> anyhow::Result<()> {
             }
         }
         ["fetch"] => {
-            let tmdb = std::env::var("TMDB_API_TOKEN")
-                .ok()
-                .map(|token| Tmdb::new(token, "en-US"));
+            let tmdb = tmdb_token().map(|token| Tmdb::new(token, "en-US"));
             if tmdb.is_none() {
-                eprintln!("TMDB_API_TOKEN is not set: films and series are skipped.");
+                eprintln!(
+                    "No TMDB token in TMDB_API_TOKEN or in .env: films and series are skipped."
+                );
             }
             let sources = MetadataSources {
                 tmdb,
@@ -90,6 +93,21 @@ fn main() -> anyhow::Result<()> {
         ),
     }
     Ok(())
+}
+
+/// The TMDB token: from `TMDB_API_TOKEN`, or else from `.env` in the current
+/// folder, as `.env.example` explains.
+fn tmdb_token() -> Option<String> {
+    std::env::var("TMDB_API_TOKEN")
+        .ok()
+        .or_else(|| {
+            std::fs::read_to_string(".env")
+                .ok()?
+                .lines()
+                .find_map(|line| line.trim().strip_prefix("TMDB_API_TOKEN="))
+                .map(|token| token.trim().to_owned())
+        })
+        .filter(|token| !token.is_empty())
 }
 
 /// The images are cached in an `images` folder next to the library.

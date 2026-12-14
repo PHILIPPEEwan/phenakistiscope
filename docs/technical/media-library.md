@@ -155,11 +155,11 @@ Before the TV interface shows the library, a command-line tool does:
 cargo run -p media-library --example library -- add ~/Videos
 cargo run -p media-library --example library -- add-share smb://localhost/media demo demo-password
 cargo run -p media-library --example library -- scan
-TMDB_API_TOKEN=... cargo run -p media-library --example library -- fetch
+cargo run -p media-library --example library -- fetch
 cargo run -p media-library --example library -- list
 ```
 
-It stores the library in `library.sqlite3` in the current folder, or in the file named by `LIBRARY`.
+It stores the library in `target/library/library.sqlite3`, or in the file named by `LIBRARY`, and its images in an `images` folder next to it. `fetch` reads the TMDB token from `TMDB_API_TOKEN`, or else from the `.env` file.
 
 ## Testing
 
