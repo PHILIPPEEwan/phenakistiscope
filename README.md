@@ -16,6 +16,7 @@ A media center for the living room. It organises your films, series and music, p
 | --- | --- | --- |
 | Playback of a video file through libmpv, fullscreen, with keyboard controls | Works | |
 | TV interface: home, library list, settings and player screens, navigated with the arrows, Enter and Back | Works | |
+| Resuming where you stopped, and playing the next episode after a countdown | Works, with tests | |
 | Recognition of films and episodes from file names | Works, with tests | |
 | Media library: scanning folders and network shares, metadata, offline cache | Planned | Suivi 2 |
 | Linux package (Flatpak) built by CI | Planned | Suivi 2 |
