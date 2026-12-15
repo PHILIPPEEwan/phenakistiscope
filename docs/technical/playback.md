@@ -12,7 +12,7 @@ Playback goes through **libmpv**, drawn into a `GtkGLArea` with mpv's OpenGL ren
 | `app/src/video_view.rs` | Draws mpv's frames into the `GtkGLArea` |
 | `app/src/tracks.rs` | The audio and subtitle tracks, and how each one is named on screen. Plain Rust, with no mpv or GTK, so it is unit-tested |
 | `app/src/track_menu.rs` | The "Audio and subtitles" menu drawn over the video |
-| `app/src/main.rs` | Builds the window, maps the remote's keys, and connects the menu to the player |
+| `app/src/screens/player.rs` | The player screen: starts and stops playback, maps the remote's keys to player commands, and connects the menu to the player. See [TV interface](tv-interface.md) for the screens around it |
 
 mpv never sees the keyboard and never draws its own interface (`osc=no`, `input-default-bindings=no`). Every key goes through GTK, so the remote behaves the same over the video as everywhere else.
 
@@ -53,7 +53,7 @@ While a video plays, **Up** or **Down** opens the "Audio and subtitles" menu on 
 | Up, Down | Move between rows |
 | Enter, Space | Choose the focused track |
 | Left, Right | Change the focused slider |
-| Escape, Backspace | Close the menu |
+| Escape, Backspace | Close the menu; without the menu, stop and go back to the screen before |
 
 Moving the focus never changes the track: only Enter does. GTK's radio buttons select the next button as the focus moves, which suits a mouse but not a remote, so each row is a check button with the accessibility role of a radio button, and the menu keeps one row checked in each section.
 
@@ -134,4 +134,4 @@ Not built yet: the app always starts a video from the beginning. Resuming where 
 ## Testing
 
 - `make test` runs the unit tests of `tracks.rs` (track names, languages, file-name tags, duplicates) and of `player.rs` (status updates, when the track list is read again, subtitle margins).
-- The menu and the subtitles are checked by hand, with files like those in the [Formats](#formats) table: open the menu, move through every row, choose each track, change both sliders, then close the menu and quit.
+- The menu and the subtitles are checked by hand, with files like those in the [Formats](#formats) table: open the menu, move through every row, choose each track, change both sliders, then close the menu and go back.
