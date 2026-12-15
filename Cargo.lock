@@ -686,6 +686,7 @@ dependencies = [
  "libloading",
  "libmpv2",
  "log",
+ "media-library",
 ]
 
 [[package]]
