@@ -1,5 +1,8 @@
 //! Helpers shared by the integration tests.
 
+// Each test file is its own crate, and uses only some of these helpers.
+#![allow(dead_code)]
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process;
@@ -27,7 +30,6 @@ impl TempDir {
     }
 
     /// Creates an empty file at `relative`, with its folders.
-    #[allow(dead_code, reason = "not every test file creates files")]
     pub fn touch(&self, relative: &str) -> PathBuf {
         let path = self.path.join(relative);
         if let Some(parent) = path.parent() {
