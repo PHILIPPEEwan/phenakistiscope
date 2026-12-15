@@ -1,8 +1,13 @@
 //! The player screen: the video, fullscreen, with the playback status and the
 //! audio and subtitles menu over it.
 //!
-//! Playback starts when the screen opens and stops when it closes. When the
-//! video ends, the screen goes back to where the user came from.
+//! Playback starts when the screen opens, from where the user stopped if they
+//! choose to resume, and stops when it closes. The position is saved while
+//! the video plays and when it stops. When an episode ends, the next one
+//! starts after a countdown; anything else returns to the screen before.
+
+mod prompts;
+mod session;
 
 use crate::media::Media;
 use crate::player::{EventsReady, PlaybackEnd, PlaybackStatus, Player};
@@ -11,15 +16,25 @@ use crate::shell::{Arrival, Navigator, Prompt, Route, Screen};
 use crate::track_menu::{Request, TrackMenu};
 use crate::video_view::VideoView;
 use gtk::accessible::Property;
-use gtk::glib;
 use gtk::prelude::*;
+use gtk::{gio, glib};
+use media_library::episodes::find_next_episode;
+use media_library::positions::PositionStore;
+use media_library::resume::{Decision, ResumePolicy};
+use prompts::{NEXT_EPISODE_DELAY, NextChoice, ResumeChoice};
+use session::Session;
 use std::cell::{Cell, RefCell};
+use std::path::PathBuf;
 use std::rc::{Rc, Weak};
+use std::time::Duration;
 
 /// Read by screen readers when the video gets the focus.
 const KEYS_HELP: &str = "Enter: play or pause. Left, Right: seek. Up, Down: audio and subtitles.";
 /// How far Left and Right seek, in seconds.
 const SEEK_STEP: f64 = 10.0;
+
+/// The resume points, shared with whatever else reads them.
+pub type Positions = Rc<RefCell<dyn PositionStore>>;
 
 pub struct PlayerScreen {
     inner: Rc<Inner>,
@@ -28,24 +43,31 @@ pub struct PlayerScreen {
 struct Inner {
     player: &'static Player,
     navigator: Navigator,
+    positions: Positions,
+    policy: ResumePolicy,
     root: gtk::Overlay,
     video: VideoView,
     status_label: gtk::Label,
     menu: TrackMenu,
     status: RefCell<PlaybackStatus>,
     /// The media playing, or waiting for the video surface.
-    current: RefCell<Option<Media>>,
+    session: RefCell<Option<Session>>,
     /// The title of the media the screen was opened for, kept after playback
     /// stops.
     title: RefCell<String>,
-    /// Whether `current` was handed to mpv already.
+    /// Whether the session's media was handed to mpv already.
     loaded: Cell<bool>,
     /// The share of the video the status label covers, last given to mpv.
     covered: Cell<Option<f64>>,
 }
 
 impl PlayerScreen {
-    pub fn new(player: &'static Player, events_ready: EventsReady, navigator: &Navigator) -> Self {
+    pub fn new(
+        player: &'static Player,
+        events_ready: EventsReady,
+        navigator: &Navigator,
+        positions: Positions,
+    ) -> Self {
         let inner = Rc::new_cyclic(|weak: &Weak<Inner>| {
             let on_change = || {
                 let weak = weak.clone();
@@ -80,12 +102,14 @@ impl PlayerScreen {
             Inner {
                 player,
                 navigator: navigator.clone(),
+                positions,
+                policy: ResumePolicy::default(),
                 root,
                 video,
                 status_label,
                 menu,
                 status: RefCell::default(),
-                current: RefCell::default(),
+                session: RefCell::default(),
                 title: RefCell::default(),
                 loaded: Cell::new(false),
                 covered: Cell::new(None),
@@ -97,9 +121,78 @@ impl PlayerScreen {
 }
 
 impl Inner {
-    /// Hands the current media to mpv, once the video surface exists.
+    /// Offers to resume `media` if the user stopped in the middle of it, then
+    /// plays it.
+    fn open(self: &Rc<Self>, media: Media) {
+        let point = self.positions.borrow().resume_point(media.location());
+        let Some(point) = point.filter(|point| {
+            matches!(
+                self.policy.decide(point.position, point.duration),
+                Decision::Save(_)
+            )
+        }) else {
+            self.play(media, None);
+            return;
+        };
+
+        let resume_at = self.policy.start_position(&point);
+        let weak = Rc::downgrade(self);
+        let navigator = self.navigator.clone();
+        self.navigator.ask(
+            prompts::resume(media.title(), &point, resume_at),
+            move |choice| {
+                let Some(inner) = weak.upgrade() else {
+                    return;
+                };
+                match choice {
+                    ResumeChoice::Resume => inner.play(media, Some(resume_at)),
+                    ResumeChoice::StartOver => inner.play(media, None),
+                    ResumeChoice::Cancel => navigator.close(),
+                }
+            },
+        );
+    }
+
+    /// Starts a session for `media`, from `start` seconds in.
+    fn play(self: &Rc<Self>, media: Media, start: Option<f64>) {
+        if let Some(path) = media.path() {
+            self.look_for_next_episode(media.location().to_owned(), path);
+        }
+        *self.session.borrow_mut() = Some(Session::new(media, start, self.policy));
+        self.load_pending();
+    }
+
+    /// Looks for the episode after this one on a background thread, as the
+    /// folders may be on a slow disk.
+    fn look_for_next_episode(self: &Rc<Self>, location: String, path: PathBuf) {
+        let weak = Rc::downgrade(self);
+        glib::spawn_future_local(async move {
+            let next = gio::spawn_blocking(move || find_next_episode(&path))
+                .await
+                .ok()
+                .flatten();
+            let Some(inner) = weak.upgrade() else {
+                return;
+            };
+            let mut session = inner.session.borrow_mut();
+            // The user may have moved on to another media meanwhile.
+            if let Some(session) = session
+                .as_mut()
+                .filter(|session| session.media().location() == location)
+            {
+                session.set_next(next.as_deref().and_then(Media::from_path));
+            }
+        });
+    }
+
+    /// Hands the session's media to mpv, once the video surface exists.
     fn load_pending(&self) {
-        let Some(media) = self.current.borrow().clone() else {
+        let request = self
+            .session
+            .borrow()
+            .as_ref()
+            .map(|session| (session.media().location().to_owned(), session.start()));
+        let Some((location, start)) = request else {
             return;
         };
         if self.video.has_failed() {
@@ -110,20 +203,42 @@ impl Inner {
             return;
         }
         self.loaded.set(true);
-        if let Err(error) = self.player.load(media.location()) {
-            log::error!("cannot load {}: {error}", media.location());
+        if let Err(error) = self.player.load(&location, start) {
+            log::error!("cannot load {location}: {error}");
             self.failed();
         }
     }
 
-    /// Stops playback, if anything plays.
+    /// Stops playback and saves where it stopped.
     fn stop(&self) {
-        let had_media = self.current.take().is_some();
-        if had_media
-            && self.loaded.replace(false)
+        let session = self.session.take();
+        if let Some(mut session) = session
+            && self.loaded.get()
+            && let Some(decision) = session.stopped(&self.status.borrow())
+        {
+            self.store(session.media(), decision);
+        }
+        self.halt();
+    }
+
+    /// Stops playback without touching the saved position, as when the file
+    /// could not be played.
+    fn halt(&self) {
+        self.session.take();
+        if self.loaded.replace(false)
             && let Err(error) = self.player.stop()
         {
             log::warn!("cannot stop playback: {error}");
+        }
+    }
+
+    fn store(&self, media: &Media, decision: Decision) {
+        let stored = self
+            .positions
+            .borrow_mut()
+            .apply(media.location(), decision);
+        if let Err(error) = stored {
+            log::warn!("{}: {error}", media.location());
         }
     }
 
@@ -137,15 +252,29 @@ impl Inner {
             ended
         };
         self.keep_subtitles_visible();
-        // An end that arrives after the screen stopped playback, or before a
-        // new media was handed to mpv, belongs to the media before.
         if !self.loaded.get() {
             return;
         }
+        self.save_progress();
         match ended {
-            Some(PlaybackEnd::Finished) => self.finished(),
+            // An end that arrives before mpv opened the file belongs to the
+            // file before.
+            Some(PlaybackEnd::Finished) if self.status.borrow().loaded => self.finished(),
             Some(PlaybackEnd::Failed) => self.failed(),
-            None => {}
+            _ => {}
+        }
+    }
+
+    fn save_progress(&self) {
+        let progress = {
+            let mut session = self.session.borrow_mut();
+            session.as_mut().and_then(|session| {
+                let decision = session.observe(&self.status.borrow())?;
+                Some((session.media().clone(), decision))
+            })
+        };
+        if let Some((media, decision)) = progress {
+            self.store(&media, decision);
         }
     }
 
@@ -163,9 +292,45 @@ impl Inner {
         }
     }
 
+    /// The media played to its end: nothing is left to resume, and an episode
+    /// is followed by the next one.
     fn finished(&self) {
-        self.stop();
-        self.navigator.close();
+        let session = self.session.take();
+        self.halt();
+        let Some(session) = session else {
+            return;
+        };
+        self.store(session.media(), Decision::Forget);
+        match session.next() {
+            Some(next) => self.offer_next_episode(next.clone()),
+            None => self.navigator.close(),
+        }
+    }
+
+    /// Plays `next` after a countdown, unless the user stops it.
+    fn offer_next_episode(&self, next: Media) {
+        let navigator = self.navigator.clone();
+        let prompt = prompts::next_episode(next.title());
+        let answered = move |choice| match choice {
+            NextChoice::PlayNow => navigator.replace(Route::Player(next)),
+            NextChoice::Stop => navigator.close(),
+        };
+        let Some(dialog) = self.navigator.ask(prompt, answered) else {
+            return;
+        };
+        let remaining = Cell::new(NEXT_EPISODE_DELAY);
+        glib::timeout_add_local(Duration::from_secs(1), move || {
+            if !dialog.is_open() {
+                return glib::ControlFlow::Break;
+            }
+            remaining.set(remaining.get().saturating_sub(1));
+            if remaining.get() == 0 {
+                dialog.answer(NextChoice::PlayNow);
+                return glib::ControlFlow::Break;
+            }
+            dialog.set_message(&prompts::starts_in(remaining.get()));
+            glib::ControlFlow::Continue
+        });
     }
 
     fn failed(&self) {
@@ -191,7 +356,7 @@ impl Inner {
     /// Stops, explains why, and returns to the screen before once the user
     /// has read it.
     fn give_up(&self, heading: &str, message: String) {
-        self.stop();
+        self.halt();
         let navigator = self.navigator.clone();
         self.navigator.ask(
             Prompt {
@@ -246,8 +411,7 @@ impl Screen for PlayerScreen {
             Property::Description(KEYS_HELP),
         ]);
         media.title().clone_into(&mut inner.title.borrow_mut());
-        *inner.current.borrow_mut() = Some(media.clone());
-        inner.load_pending();
+        inner.open(media.clone());
     }
 
     fn leave(&self) {

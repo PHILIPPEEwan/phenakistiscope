@@ -84,8 +84,20 @@ impl Player {
         &self.mpv
     }
 
-    pub fn load(&self, media: &str) -> libmpv2::Result<()> {
-        self.mpv.command("loadfile", &[media, "replace"])
+    /// Plays `media`, from `start` seconds in, or from the beginning.
+    pub fn load(&self, media: &str, start: Option<f64>) -> libmpv2::Result<()> {
+        // mpv keeps the pause state from one file to the next.
+        self.mpv.set_property("pause", false)?;
+        match start {
+            // A per-file option, so the next file starts from its beginning.
+            // The -1 is the playlist index argument, needed before options
+            // since mpv 0.38.
+            Some(start) => self.mpv.command(
+                "loadfile",
+                &[media, "replace", "-1", &format!("start={start}")],
+            ),
+            None => self.mpv.command("loadfile", &[media, "replace"]),
+        }
     }
 
     pub fn stop(&self) -> libmpv2::Result<()> {
@@ -146,7 +158,10 @@ impl Player {
                 Ok(Event::PropertyChange { name, change, .. }) => {
                     *tracks_changed |= status.apply(name, change);
                 }
-                Ok(Event::FileLoaded) => *tracks_changed = true,
+                Ok(Event::FileLoaded) => {
+                    status.file_loaded();
+                    *tracks_changed = true;
+                }
                 Ok(Event::EndFile(mpv_end_file_reason::Eof | mpv_end_file_reason::Quit))
                 | Ok(Event::Shutdown) => return Some(PlaybackEnd::Finished),
                 Ok(_) => {}
@@ -217,14 +232,27 @@ pub enum PlaybackEnd {
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct PlaybackStatus {
     pub title: String,
+    /// In seconds; NaN until mpv reports it for the file playing.
     pub position: f64,
+    /// In seconds; 0 while unknown.
     pub duration: f64,
+    /// Whether mpv has opened the file loaded last. Until then, positions
+    /// and ends belong to the file before.
+    pub loaded: bool,
     pub paused: bool,
     pub tracks: Tracks,
     pub subtitles: SubtitleAdjustments,
 }
 
 impl PlaybackStatus {
+    /// mpv opened a new file: what it reported before was about the previous
+    /// one.
+    fn file_loaded(&mut self) {
+        self.loaded = true;
+        self.position = f64::NAN;
+        self.duration = 0.0;
+    }
+
     /// Records a property change. Returns whether the track list must be read
     /// again, which the caller does once for a whole batch of events.
     fn apply(&mut self, property: &str, value: PropertyData<'_>) -> bool {
@@ -254,7 +282,8 @@ impl PlaybackStatus {
     }
 }
 
-fn format_time(seconds: f64) -> String {
+/// "1:15", or "1:02:05" past an hour.
+pub fn format_time(seconds: f64) -> String {
     let total = if seconds.is_finite() && seconds > 0.0 {
         seconds as u64
     } else {
@@ -320,6 +349,22 @@ mod tests {
         assert!(status.apply("track-list/count", PropertyData::Int64(4)));
         // A kind turned off makes the property unavailable rather than 0.
         assert!(status.apply("current-tracks/sub/id", PropertyData::None));
+    }
+
+    #[test]
+    fn forgets_the_previous_file_once_a_new_one_opens() {
+        let mut status = PlaybackStatus::default();
+        status.apply("time-pos", PropertyData::Double(1200.0));
+        status.apply("duration", PropertyData::Double(1500.0));
+        assert!(!status.loaded);
+
+        status.file_loaded();
+        assert!(status.loaded);
+        assert!(status.position.is_nan());
+        assert_eq!(status.duration, 0.0);
+
+        status.apply("time-pos", PropertyData::Double(0.5));
+        assert_eq!(status.position, 0.5);
     }
 
     #[test]

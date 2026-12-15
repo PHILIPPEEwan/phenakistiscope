@@ -90,7 +90,11 @@ impl DialogLayer {
 
     /// Shows `prompt`, and calls `on_answer` once with the answer. A dialog
     /// already open is closed first, without an answer.
-    pub fn open<A: Clone + 'static>(&self, prompt: Prompt<A>, on_answer: impl FnOnce(A) + 'static) {
+    pub fn open<A: Clone + 'static>(
+        &self,
+        prompt: Prompt<A>,
+        on_answer: impl FnOnce(A) + 'static,
+    ) -> DialogHandle<A> {
         let layer = &self.inner;
         if layer.current.borrow().is_some() {
             // Puts the focus back where it was before that dialog.
@@ -106,6 +110,9 @@ impl DialogLayer {
         layer.scrim.set_visible(true);
         *layer.current.borrow_mut() = Some(dialog.clone());
         dialog.focus();
+        DialogHandle {
+            dialog: Rc::downgrade(&dialog),
+        }
     }
 }
 
@@ -131,10 +138,40 @@ impl LayerInner {
     }
 }
 
+/// Changes or answers an open dialog. It does nothing once the dialog has
+/// closed.
+pub struct DialogHandle<A> {
+    dialog: Weak<Dialog<A>>,
+}
+
+impl<A: Clone + 'static> DialogHandle<A> {
+    pub fn set_message(&self, message: &str) {
+        if let Some(dialog) = self.dialog.upgrade() {
+            dialog.message.set_label(message);
+            dialog.message.set_visible(!message.is_empty());
+        }
+    }
+
+    /// Answers for the user, as when a countdown ends.
+    pub fn answer(&self, answer: A) {
+        if let Some(dialog) = self.dialog.upgrade() {
+            dialog.answer(answer);
+        }
+    }
+
+    /// Whether the dialog is still waiting for an answer.
+    pub fn is_open(&self) -> bool {
+        self.dialog
+            .upgrade()
+            .is_some_and(|dialog| dialog.on_answer.borrow().is_some())
+    }
+}
+
 type AnswerHandler<A> = Box<dyn FnOnce(A)>;
 
 struct Dialog<A> {
     panel: gtk::Box,
+    message: gtk::Label,
     buttons: Vec<gtk::Button>,
     focus: usize,
     cancel: A,
@@ -193,6 +230,7 @@ impl<A: Clone + 'static> Dialog<A> {
 
         let dialog = Rc::new(Self {
             panel,
+            message,
             buttons,
             focus: prompt.focus,
             cancel: prompt.cancel,

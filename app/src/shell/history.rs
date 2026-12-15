@@ -29,6 +29,15 @@ impl<T> History<T> {
         self.entries.push(entry);
     }
 
+    /// Swaps the current entry for `entry`, so that Back skips the one it
+    /// replaced, as when one episode follows another.
+    pub fn replace(&mut self, entry: T) {
+        *self
+            .entries
+            .last_mut()
+            .expect("a history always holds its root") = entry;
+    }
+
     /// Goes back one entry and returns the one left, or `None` at the root.
     pub fn pop(&mut self) -> Option<T> {
         if self.is_at_root() {
@@ -59,6 +68,17 @@ mod tests {
         assert_eq!(*history.current(), "library");
         assert_eq!(history.pop(), Some("library"));
         assert_eq!(*history.current(), "home");
+    }
+
+    #[test]
+    fn replacing_skips_the_replaced_entry_on_the_way_back() {
+        let mut history = History::new("home");
+        history.push("library");
+        history.push("episode 1");
+        history.replace("episode 2");
+        assert_eq!(*history.current(), "episode 2");
+        assert_eq!(history.pop(), Some("episode 2"));
+        assert_eq!(*history.current(), "library");
     }
 
     #[test]

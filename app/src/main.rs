@@ -14,8 +14,9 @@ use cli::{Command, Options, USAGE};
 use gtk::prelude::*;
 use gtk::{gdk, glib};
 use media::Media;
+use media_library::positions::{FileStore, MemoryStore};
 use player::Player;
-use screens::{HomeScreen, LibraryScreen, PlayerScreen, SettingsScreen};
+use screens::{HomeScreen, LibraryScreen, PlayerScreen, Positions, SettingsScreen};
 use shell::{Route, ScreenId, Shell};
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -92,7 +93,12 @@ fn build_ui(app: &gtk::Application, options: &Options) -> Result<Shell> {
     shell.add_screen(ScreenId::Settings, Rc::new(SettingsScreen::new(&folders)));
     shell.add_screen(
         ScreenId::Player,
-        Rc::new(PlayerScreen::new(player, events_ready, &navigator)),
+        Rc::new(PlayerScreen::new(
+            player,
+            events_ready,
+            &navigator,
+            open_positions(),
+        )),
     );
 
     shell.start(Route::Home);
@@ -110,6 +116,35 @@ fn library_folders(options: &Options) -> Vec<PathBuf> {
     let videos = glib::user_special_dir(glib::UserDirectory::Videos)
         .unwrap_or_else(|| glib::home_dir().join("Videos"));
     vec![videos]
+}
+
+/// Where the user stopped each media item, kept in the data folder.
+///
+/// Until the library database exists (#61), the points have a file of their
+/// own. If it can't be read, positions are kept until the app quits.
+fn open_positions() -> Positions {
+    let path = glib::user_data_dir()
+        .join("phenakistiscope")
+        .join("resume-points.tsv");
+    match FileStore::open(&path) {
+        Ok(store) => {
+            if store.skipped_lines() > 0 {
+                log::warn!(
+                    "skipped {} unreadable lines of {}",
+                    store.skipped_lines(),
+                    path.display()
+                );
+            }
+            Rc::new(RefCell::new(store))
+        }
+        Err(error) => {
+            log::error!(
+                "cannot read {}: {error}; resume points won't be kept after the app quits",
+                path.display()
+            );
+            Rc::new(RefCell::new(MemoryStore::default()))
+        }
+    }
 }
 
 /// GTK 4.20 replaced gtk-application-prefer-dark-theme with an enum setting,
