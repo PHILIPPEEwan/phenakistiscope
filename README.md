@@ -85,7 +85,16 @@ During development, `cargo run -p phenakistiscope -- path/to/video.mkv` builds a
 
 Subtitle files next to the video, or in a `Subs` folder, load by themselves when their name contains the video's name (`Film.en.srt`, `Film - French.srt`). [Playback](docs/technical/playback.md) explains how it works.
 
-A script that downloads a full legal demo library (films, a series and music, with their licenses) comes with Suivi 2.
+### The demo library
+
+`make demo-media` downloads a legal demo library of about 1.6 GB: 7 Blender open films, the 3 episodes of the Caminandes series, and 23 music tracks, all under Creative Commons licenses. Videos go to `media/Videos`, music to `media/Music`, and each file gets its license next to it, in `<file>.license.txt`; `media/CREDITS.md` lists every work. Then show the videos in the app:
+
+```sh
+make demo-media
+./target/release/phenakistiscope media/Videos
+```
+
+Some file names are messy on purpose (`elephants_dream_720p_h264.mov`, `caminandes 1x02 gran dillama.mp4`), to show the recognition of films and episodes. The script needs only Python 3.11 or later. It checks every file's SHA-256 checksum, resumes an interrupted download, and skips the files already in place, so running it again completes or repairs the library. `make demo-media DEST=~/Demo` saves it elsewhere; to use it with the Flatpak, save it under your Videos and Music folders, which the sandbox can read. The list of media and their licenses is [`scripts/demo-media.toml`](scripts/demo-media.toml).
 
 ## Tests
 
@@ -95,7 +104,7 @@ Run every test with one command:
 make test
 ```
 
-`make check` runs the linters and the tests, which is what CI checks on every pull request. See [CI/CD pipeline](docs/technical/ci-cd.md) for details.
+`make check` runs the linters and the tests, which is what CI checks on every pull request. The Python scripts have their own tests: `make test-scripts`. See [CI/CD pipeline](docs/technical/ci-cd.md) for details.
 
 ## Development setup
 
