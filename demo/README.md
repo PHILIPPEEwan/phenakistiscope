@@ -38,6 +38,8 @@ The brief asks for deliberately hard file names, to show recognition and manual 
 | `Pioneer One - 103 - Alone in the Night.mp4` | Season and episode glued together as `103` |
 | `Tears of Steel/01 40 years later.mp3` | No artist or album tags: they come from the folders |
 
+[`demo_names.rs`](../crates/media-library/tests/demo_names.rs) checks that the parser reads each of these names as expected, and fails if a video file is added to the list without a test.
+
 ## The format of `library.toml`
 
 The file is [TOML](https://toml.io). Each `[[media]]` table is one file:
