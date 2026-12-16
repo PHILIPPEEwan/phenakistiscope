@@ -1,11 +1,11 @@
-//! Reading the library: films, series, seasons and episodes, as the
-//! interface and the phone remote show them.
+//! Reading the library: films, series, seasons, episodes, albums and tracks,
+//! as the interface and the phone remote show them.
 //!
 //! Each title is the one fetched from TMDB when there is one, or else the one
 //! recognized from the file name.
 
 use crate::Result;
-use crate::ids::{EpisodeId, FileId, MovieId, SeasonId, SeriesId};
+use crate::ids::{AlbumId, ArtistId, EpisodeId, FileId, MovieId, SeasonId, SeriesId, TrackId};
 use crate::library::Library;
 use rusqlite::{OptionalExtension, Row};
 use std::path::PathBuf;
@@ -75,6 +75,35 @@ pub struct Episode {
     pub aired: Option<String>,
     pub still_url: Option<String>,
     pub favorite: bool,
+    pub missing: bool,
+}
+
+/// An album.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Album {
+    pub id: AlbumId,
+    pub artist: ArtistId,
+    pub artist_name: String,
+    pub title: String,
+    pub year: Option<i64>,
+    pub cover_url: Option<String>,
+    pub musicbrainz_id: Option<String>,
+    pub favorite: bool,
+    pub track_count: i64,
+}
+
+/// A music track.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Track {
+    pub id: TrackId,
+    pub file: FileId,
+    pub album: AlbumId,
+    pub disc_number: Option<i64>,
+    pub number: Option<i64>,
+    pub title: String,
+    /// The track's own artist, or else the album's.
+    pub artist_name: String,
+    pub duration_seconds: Option<f64>,
     pub missing: bool,
 }
 
@@ -178,6 +207,63 @@ impl Library {
             })?
             .collect::<rusqlite::Result<_>>()?;
         Ok(episodes)
+    }
+
+    /// Every album, by artist then by title.
+    pub fn albums(&self) -> Result<Vec<Album>> {
+        let mut statement = self.conn.prepare_cached(
+            "SELECT album.id, artist_id, artist.name, title, year, cover_url, album.musicbrainz_id,
+                    favorite, (SELECT count(*) FROM track WHERE track.album_id = album.id)
+             FROM album JOIN artist ON artist.id = album.artist_id
+             ORDER BY artist.name COLLATE NOCASE, title COLLATE NOCASE, album.id",
+        )?;
+        let albums = statement
+            .query_map([], |row| {
+                Ok(Album {
+                    id: row.get(0)?,
+                    artist: row.get(1)?,
+                    artist_name: row.get(2)?,
+                    title: row.get(3)?,
+                    year: row.get(4)?,
+                    cover_url: row.get(5)?,
+                    musicbrainz_id: row.get(6)?,
+                    favorite: row.get(7)?,
+                    track_count: row.get(8)?,
+                })
+            })?
+            .collect::<rusqlite::Result<_>>()?;
+        Ok(albums)
+    }
+
+    /// The tracks of an album, in playing order.
+    pub fn tracks(&self, album: AlbumId) -> Result<Vec<Track>> {
+        let mut statement = self.conn.prepare_cached(
+            "SELECT track.id, file_id, album_id, disc_number, number, track.title,
+                    coalesce(artist_name, artist.name), duration_seconds,
+                    missing_since IS NOT NULL
+             FROM track
+             JOIN album ON album.id = track.album_id
+             JOIN artist ON artist.id = album.artist_id
+             JOIN file ON file.id = track.file_id
+             WHERE album_id = ?1
+             ORDER BY coalesce(disc_number, 1), track.number IS NULL, track.number, file.path",
+        )?;
+        let tracks = statement
+            .query_map([album], |row| {
+                Ok(Track {
+                    id: row.get(0)?,
+                    file: row.get(1)?,
+                    album: row.get(2)?,
+                    disc_number: row.get(3)?,
+                    number: row.get(4)?,
+                    title: row.get(5)?,
+                    artist_name: row.get(6)?,
+                    duration_seconds: row.get(7)?,
+                    missing: row.get(8)?,
+                })
+            })?
+            .collect::<rusqlite::Result<_>>()?;
+        Ok(tracks)
     }
 
     /// Where the player opens a file: its path on this machine.
