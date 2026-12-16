@@ -14,6 +14,7 @@ mod metadata;
 mod music;
 mod musicbrainz;
 mod scan;
+mod shares;
 mod sources;
 mod tmdb;
 
@@ -29,5 +30,9 @@ pub use metadata::{
 };
 pub use musicbrainz::MusicBrainz;
 pub use scan::{ScanProgress, ScanReport, spawn_scan};
+pub use shares::{
+    Credentials, GvfsMounter, InvalidShare, MountError, PasswordStore, ShareField, ShareMounter,
+    Shares, SmbAddress, SystemKeyring,
+};
 pub use sources::{InvalidSource, ScanStatus, Source, SourceKind};
 pub use tmdb::{TMDB_NOTICE, Tmdb};

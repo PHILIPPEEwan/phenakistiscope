@@ -12,6 +12,7 @@ use crate::filename::{self, Recognition};
 use crate::ids::{FileId, SourceId};
 use crate::library::{Library, delete_orphans, match_key, unix_now};
 use crate::music::{self, TrackInfo};
+use crate::shares::{Shares, describe_for_scan};
 use crate::sources::{ScanStatus, SourceKind};
 use crate::{Error, Result};
 use rusqlite::{Connection, OptionalExtension, params};
@@ -153,7 +154,13 @@ impl Library {
         match source.kind {
             SourceKind::Local => self.scan_folder(id, Path::new(&source.location), progress),
             SourceKind::Smb => {
-                self.unreachable(id, "Network shares can't be scanned yet.".to_owned())
+                let Some(shares) = self.shares.clone() else {
+                    return self.unreachable(id, "Network shares are not available.".to_owned());
+                };
+                match shares.mount_source(&source.location, source.username.as_deref()) {
+                    Ok(root) => self.scan_folder(id, &root, progress),
+                    Err(error) => self.unreachable(id, describe_for_scan(&error, &source.location)),
+                }
             }
         }
     }
@@ -313,18 +320,26 @@ impl Library {
 }
 
 /// Scans a source on a new thread, with its own connection to the library at
-/// `database`, so the interface never waits for it.
+/// `database`, so the interface never waits for it. `shares` reaches the
+/// source if it is an SMB share.
 ///
 /// `progress` is called on the scanning thread: the interface forwards it to
 /// its own thread, through a channel.
 pub fn spawn_scan(
     database: PathBuf,
     source: SourceId,
+    shares: Option<Shares>,
     mut progress: impl FnMut(ScanProgress) + Send + 'static,
 ) -> JoinHandle<Result<ScanReport>> {
     std::thread::Builder::new()
         .name(format!("scan source {source}"))
-        .spawn(move || Library::open(&database)?.scan_source(source, &mut progress))
+        .spawn(move || {
+            let mut library = Library::open(&database)?;
+            if let Some(shares) = shares {
+                library.use_shares(shares);
+            }
+            library.scan_source(source, &mut progress)
+        })
         .expect("the system can start a thread")
 }
 

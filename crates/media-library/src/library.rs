@@ -3,6 +3,7 @@
 //! See ADR-0004 for why the library is a SQLite database, and
 //! `docs/technical/data-model.md` for every table and field.
 
+use crate::shares::Shares;
 use crate::{Error, Result};
 use rusqlite::Connection;
 use std::path::Path;
@@ -25,6 +26,8 @@ const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 /// waits for readers.
 pub struct Library {
     pub(crate) conn: Connection,
+    /// How SMB shares are reached. Without it, they are unreachable.
+    pub(crate) shares: Option<Shares>,
 }
 
 impl Library {
@@ -50,7 +53,7 @@ impl Library {
     fn set_up(conn: Connection) -> Result<Self> {
         conn.busy_timeout(BUSY_TIMEOUT)?;
         conn.pragma_update(None, "foreign_keys", true)?;
-        let mut library = Self { conn };
+        let mut library = Self { conn, shares: None };
         library.migrate()?;
         Ok(library)
     }
@@ -72,6 +75,11 @@ impl Library {
             log::info!("library schema migrated to version {version}");
         }
         Ok(())
+    }
+
+    /// Lets the library reach SMB shares: [`Shares::system`] in the app.
+    pub fn use_shares(&mut self, shares: Shares) {
+        self.shares = Some(shares);
     }
 
     /// The number of schema migrations applied to the database.

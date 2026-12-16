@@ -27,6 +27,11 @@ finish-args:
   # Media folders, read-only: the app never writes to the user's media.
   - --filesystem=xdg-videos:ro
   - --filesystem=xdg-music:ro
+  # SMB shares, mounted by GVfs on the host and read through its FUSE folder:
+  # docs/adr/0008-smb-shares-through-gvfs.md
+  - --talk-name=org.gtk.vfs.*
+  - --filesystem=xdg-run/gvfsd
+  - --filesystem=xdg-run/gvfs:ro
 
 # Strip debug symbols from every binary rather than splitting them into a
 # separate .Debug extension, which we don't ship: a smaller package and a

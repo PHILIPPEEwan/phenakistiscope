@@ -11,8 +11,11 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+futures-lite = "2.7.0"
+gio = "0.22"
 lofty = "0.26.0"
 log = "0.4.35"
+oo7 = { version = "0.7.3", default-features = false, features = ["async-std", "native_crypto"] }
 regex = "1.13.1"
 rusqlite = { version = "0.44.0", features = ["bundled"] }
 serde = { version = "1.0.230", features = ["derive"] }

@@ -267,7 +267,7 @@ fn scans_on_its_own_thread_and_reports_progress() {
         .id;
     let (sender, receiver) = std::sync::mpsc::channel();
 
-    let report = spawn_scan(database.clone(), source, move |progress| {
+    let report = spawn_scan(database.clone(), source, None, move |progress| {
         sender.send(progress).unwrap();
     })
     .join()

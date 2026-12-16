@@ -2,6 +2,7 @@
 
 use crate::ids::SourceId;
 use crate::library::{Library, delete_orphans, unix_now};
+use crate::shares::{Credentials, InvalidShare, ShareField, SmbAddress, describe_for_form};
 use crate::{Error, Result};
 use rusqlite::{OptionalExtension, Row, params};
 use std::fmt;
@@ -17,7 +18,7 @@ pub enum SourceKind {
 }
 
 impl SourceKind {
-    fn as_str(self) -> &'static str {
+    pub(crate) fn as_str(self) -> &'static str {
         match self {
             Self::Local => "local",
             Self::Smb => "smb",
@@ -86,6 +87,13 @@ impl Source {
     /// The folder of a local source.
     pub fn folder(&self) -> Option<&Path> {
         (self.kind == SourceKind::Local).then(|| Path::new(&self.location))
+    }
+
+    /// The address of an SMB source.
+    pub fn address(&self) -> Option<SmbAddress> {
+        (self.kind == SourceKind::Smb)
+            .then(|| SmbAddress::parse(&self.location).ok())
+            .flatten()
     }
 
     fn from_row(row: &Row<'_>) -> rusqlite::Result<Self> {
@@ -198,6 +206,123 @@ impl Library {
         Ok(self.source(id)?.expect("the source was just inserted"))
     }
 
+    /// Adds a folder on an SMB share as a source, once it was mounted with
+    /// these credentials. Leave `username` and `password` empty for a share
+    /// open to guests. The password goes to the system keyring.
+    ///
+    /// A refusal is an [`Error::InvalidShare`], tied to the form's field.
+    pub fn add_smb_source(
+        &mut self,
+        address: &str,
+        username: &str,
+        password: &str,
+    ) -> Result<Source> {
+        let shares = self.shares.clone().ok_or(Error::SharesUnavailable)?;
+        let address = SmbAddress::parse(address)?;
+        let username = username.trim();
+        if username.is_empty() && !password.is_empty() {
+            return Err(InvalidShare {
+                field: ShareField::Username,
+                message: "Enter the user name that goes with this password.".to_owned(),
+            }
+            .into());
+        }
+        for existing in self.sources()? {
+            let Some(other) = existing.address() else {
+                continue;
+            };
+            if other.uri().eq_ignore_ascii_case(&address.uri()) {
+                return Err(InvalidShare {
+                    field: ShareField::Address,
+                    message: format!(
+                        "This share is already in the library, as \"{}\".",
+                        existing.name
+                    ),
+                }
+                .into());
+            }
+            if other.overlaps(&address) {
+                return Err(InvalidShare {
+                    field: ShareField::Address,
+                    message: format!(
+                        "This folder overlaps the source \"{}\" ({}), so its media would be counted twice. Add only one of them.",
+                        existing.name, existing.location
+                    ),
+                }
+                .into());
+            }
+        }
+        let credentials = (!username.is_empty()).then(|| Credentials {
+            username: username.to_owned(),
+            password: password.to_owned(),
+        });
+        shares
+            .mounter
+            .mount(&address, credentials.as_ref())
+            .map_err(|error| describe_for_form(&error, &address, credentials.is_some()))?;
+        let location = address.uri();
+        if let Some(credentials) = &credentials {
+            shares
+                .passwords
+                .save(&location, &credentials.username, &credentials.password)
+                .map_err(Error::Keyring)?;
+        }
+        self.conn.execute(
+            "INSERT INTO source (kind, name, location, username, added_at) VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![
+                SourceKind::Smb.as_str(),
+                address.name(),
+                location,
+                credentials.as_ref().map(|credentials| &credentials.username),
+                unix_now()
+            ],
+        )?;
+        let id = SourceId::new(self.conn.last_insert_rowid());
+        log::info!("added source {id}: {location}");
+        Ok(self.source(id)?.expect("the source was just inserted"))
+    }
+
+    /// Changes the user name and password of an SMB source, once the share
+    /// accepted them: when the password changed on the server, for example.
+    pub fn set_share_credentials(
+        &mut self,
+        id: SourceId,
+        username: &str,
+        password: &str,
+    ) -> Result<()> {
+        let shares = self.shares.clone().ok_or(Error::SharesUnavailable)?;
+        let source = self.source(id)?.ok_or(Error::UnknownSource(id))?;
+        let address = source.address().ok_or(Error::UnknownSource(id))?;
+        let credentials = Credentials {
+            username: username.trim().to_owned(),
+            password: password.to_owned(),
+        };
+        if credentials.username.is_empty() {
+            return Err(InvalidShare {
+                field: ShareField::Username,
+                message: "Enter the user name of an account on the server.".to_owned(),
+            }
+            .into());
+        }
+        shares
+            .mounter
+            .mount(&address, Some(&credentials))
+            .map_err(|error| describe_for_form(&error, &address, true))?;
+        shares
+            .passwords
+            .save(
+                &source.location,
+                &credentials.username,
+                &credentials.password,
+            )
+            .map_err(Error::Keyring)?;
+        self.conn.execute(
+            "UPDATE source SET username = ?2 WHERE id = ?1",
+            params![id, credentials.username],
+        )?;
+        Ok(())
+    }
+
     /// Every source, by name.
     pub fn sources(&self) -> Result<Vec<Source>> {
         let mut statement = self.conn.prepare_cached(&format!(
@@ -235,6 +360,17 @@ impl Library {
     /// Removes a source, and every media item, playback position and
     /// correction that came from it. The interface asks the user first.
     pub fn remove_source(&mut self, id: SourceId) -> Result<()> {
+        if let (Some(source), Some(shares)) = (self.source(id)?, &self.shares)
+            && source.kind == SourceKind::Smb
+            && source.username.is_some()
+            && let Err(error) = shares.passwords.delete(&source.location)
+        {
+            // The source goes anyway: the user asked for it.
+            log::warn!(
+                "the password of {} stays in the keyring: {error}",
+                source.location
+            );
+        }
         let transaction = self.conn.transaction()?;
         let removed = transaction.execute("DELETE FROM source WHERE id = ?1", [id])?;
         delete_orphans(&transaction)?;
@@ -243,6 +379,12 @@ impl Library {
             log::info!("removed source {id}");
         }
         Ok(())
+    }
+}
+
+impl From<InvalidShare> for Error {
+    fn from(problem: InvalidShare) -> Self {
+        Self::InvalidShare(problem)
     }
 }
 

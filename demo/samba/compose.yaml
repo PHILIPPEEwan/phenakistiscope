@@ -1,0 +1,18 @@
+# A Samba server that shares the demo library over SMB, read-only, to try
+# network sources without a NAS. README.md in demo/ explains how to use it.
+#
+#   DEMO_LIBRARY=~/Videos/Phenakistiscope demo docker compose -f demo/samba/compose.yaml up
+#
+# The user name and password are not secrets: they only open this local demo.
+services:
+  samba:
+    image: docker.io/dockurr/samba:4.23.10
+    environment:
+      NAME: "media"
+      USER: "demo"
+      PASS: "demo-password"
+      RW: "false"
+    ports:
+      - "445:445"
+    volumes:
+      - "${DEMO_LIBRARY:?set DEMO_LIBRARY to the folder of the demo library}:/shared:ro"
