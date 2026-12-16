@@ -4,7 +4,7 @@
 //! Its terms of use, and the attribution they require, are in
 //! `docs/technical/external-apis.md`.
 
-use crate::http::{Http, NetworkHttp};
+use crate::http::{Http, NetworkHttp, encode};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use std::sync::Arc;
@@ -275,20 +275,6 @@ impl Tmdb {
     }
 }
 
-/// Percent-encodes a query value.
-fn encode(value: &str) -> String {
-    let mut encoded = String::with_capacity(value.len());
-    for byte in value.bytes() {
-        match byte {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
-                encoded.push(char::from(byte));
-            }
-            _ => encoded.push_str(&format!("%{byte:02X}")),
-        }
-    }
-    encoded
-}
-
 /// `None` for a missing or empty text: TMDB sends `""` for unknown values.
 fn text(value: Option<String>) -> Option<String> {
     value.filter(|value| !value.trim().is_empty())
@@ -447,12 +433,5 @@ mod tests {
             Ok(Some(1)),
             "a wrong year searches again without it"
         );
-    }
-
-    #[test]
-    fn encodes_query_values() {
-        assert_eq!(encode("Pioneer One"), "Pioneer%20One");
-        assert_eq!(encode("Amélie & co"), "Am%C3%A9lie%20%26%20co");
-        assert_eq!(encode("fr-FR"), "fr-FR");
     }
 }

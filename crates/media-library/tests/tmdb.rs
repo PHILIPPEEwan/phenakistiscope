@@ -94,6 +94,7 @@ impl Fixture {
     fn sources(&self) -> MetadataSources {
         MetadataSources {
             tmdb: Some(Tmdb::with_http(self.tmdb.clone(), "test-token", "en-US")),
+            musicbrainz: None,
         }
     }
 
@@ -109,10 +110,8 @@ fn fetches_a_film() {
 
     let report = fixture.fetch();
 
-    assert_eq!(
-        (report.fetched, report.not_found, report.problem),
-        (1, 0, None)
-    );
+    assert_eq!((report.fetched, report.not_found), (1, 0));
+    assert!(report.problems.is_empty());
     let sintel = &fixture.library.movies().unwrap()[0];
     assert_eq!(sintel.title, "Sintel");
     assert_eq!(sintel.year, Some(2010));
@@ -160,7 +159,8 @@ fn fetches_a_series_its_seasons_and_episodes() {
 
     let report = fixture.fetch();
 
-    assert_eq!((report.fetched, report.problem), (1, None));
+    assert_eq!(report.fetched, 1);
+    assert!(report.problems.is_empty());
     let series = &fixture.library.series().unwrap()[0];
     assert_eq!(series.name, "Pioneer One");
     assert_eq!(series.tmdb_id, Some(33050));
@@ -184,10 +184,8 @@ fn an_unknown_title_is_not_searched_again_right_away() {
     let mut fixture = Fixture::new(&["elephantsdream.mov"]);
 
     let first = fixture.fetch();
-    assert_eq!(
-        (first.fetched, first.not_found, first.problem),
-        (0, 1, None)
-    );
+    assert_eq!((first.fetched, first.not_found), (0, 1));
+    assert!(first.problems.is_empty());
     let movie = &fixture.library.movies().unwrap()[0];
     assert_eq!(movie.title, "elephantsdream");
     assert_eq!(movie.tmdb_id, None);
@@ -221,6 +219,7 @@ fn a_new_episode_of_a_known_series_only_fetches_its_season() {
     let tmdb = Arc::new(FakeTmdb::default());
     let sources = MetadataSources {
         tmdb: Some(Tmdb::with_http(tmdb.clone(), "test-token", "en-US")),
+        musicbrainz: None,
     };
     library.fetch_metadata(&sources, &mut |_| {}).unwrap();
     let before = tmdb.requests().len();
@@ -253,7 +252,7 @@ fn without_network_the_library_keeps_working_and_tries_later() {
     let offline = fixture.fetch();
 
     assert_eq!(offline.fetched, 0);
-    assert!(offline.problem.unwrap().contains("couldn't be reached"));
+    assert!(offline.problems[0].contains("couldn't be reached"));
     assert_eq!(
         fixture.tmdb.requests().len(),
         1,
@@ -263,7 +262,8 @@ fn without_network_the_library_keeps_working_and_tries_later() {
 
     fixture.tmdb.offline.store(false, Ordering::SeqCst);
     let online = fixture.fetch();
-    assert_eq!((online.fetched, online.problem), (2, None));
+    assert_eq!(online.fetched, 2);
+    assert!(online.problems.is_empty());
 }
 
 #[test]
@@ -273,7 +273,7 @@ fn a_refused_token_stops_with_a_clear_message() {
 
     let report = fixture.fetch();
 
-    assert!(report.problem.unwrap().contains("TMDB_API_TOKEN"));
+    assert!(report.problems[0].contains("TMDB_API_TOKEN"));
     assert_eq!(fixture.library.movies().unwrap()[0].tmdb_id, None);
 }
 
