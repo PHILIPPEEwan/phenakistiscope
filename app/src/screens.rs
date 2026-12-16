@@ -7,7 +7,7 @@ mod settings;
 
 pub use home::HomeScreen;
 pub use library::LibraryScreen;
-pub use player::PlayerScreen;
+pub use player::{PlayerScreen, Positions};
 pub use settings::SettingsScreen;
 
 use gtk::accessible::{Property, Relation};

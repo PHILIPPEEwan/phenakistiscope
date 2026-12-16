@@ -1,7 +1,7 @@
 //! A media item the app can play, and the name it is shown under.
 
 use media_library::filename::{Recognition, recognize};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Media {
@@ -43,6 +43,11 @@ impl Media {
 
     pub fn title(&self) -> &str {
         &self.title
+    }
+
+    /// The file, for media on a local disk.
+    pub fn path(&self) -> Option<PathBuf> {
+        (!is_url(&self.location)).then(|| PathBuf::from(&self.location))
     }
 }
 
@@ -113,6 +118,7 @@ mod tests {
         let media = Media::from_location("Film.mkv");
         assert!(Path::new(media.location()).is_absolute());
         assert_eq!(media.title(), "Film");
+        assert!(media.path().is_some());
     }
 
     #[test]
@@ -123,6 +129,7 @@ mod tests {
             "https://example.org/films/Sintel.2010.webm"
         );
         assert_eq!(media.title(), "Sintel (2010)");
+        assert_eq!(media.path(), None);
     }
 
     #[test]

@@ -5,7 +5,7 @@ This page is the map of Phenakistiscope: its components, how data moves between 
 The code has two parts so far:
 
 - `app/`: the TV app. It opens a fullscreen GTK 4 window with a home, a library, a settings and a player screen, and plays videos through libmpv.
-- `crates/media-library/`: the library code. It recognizes films and episodes from file names, and finds the video files in a folder.
+- `crates/media-library/`: the library code. It recognizes films and episodes from file names, finds the video files in a folder and the episode that follows another, and decides and stores where to resume each media item.
 
 Everything else on this page is **planned**, and marked as such.
 
@@ -94,7 +94,7 @@ If a source is unreachable, the scan of that source stops, the library keeps wha
 
 1. The interface reads the library: lists of films, series and albums, details, images from the cache. No network is needed.
 2. The user picks a media item. The interface asks the player to load the file, from the local disk or the network share.
-3. The player sends playback events (position, pause, end of file) back to the main thread. The interface updates its overlay, and saves the resume position in the library.
+3. The player sends playback events (position, pause, end of file) back to the main thread. The interface updates its overlay, and saves the resume position, for now in a file of its own until the library database exists ([Playback](playback.md#resuming-playback)). At the end of an episode, it offers the next one.
 
 ### Controlling from the phone (planned, Suivi 3)
 

@@ -1,6 +1,6 @@
 # Playback
 
-How the TV app plays media: the engine, the formats it reads, audio tracks and subtitles, and how the on-screen menu talks to the player.
+How the TV app plays media: the engine, the formats it reads, audio tracks and subtitles, how the on-screen menu talks to the player, resuming, and the next episode.
 
 ## Engine
 
@@ -129,9 +129,64 @@ The sandbox only sees the Videos and Music folders. A video and its subtitle fil
 
 ## Resuming playback
 
-Not built yet: the app always starts a video from the beginning. Resuming where the user stopped is tracked in #75. It needs the library ([ADR-0004](../adr/0004-sqlite-library-and-file-cache.md)) to store each media item's position.
+When the user opens a video they stopped in the middle of, the player asks first:
+
+> **Resume Sintel (2010)?**
+> You stopped at 12:34 of 14:48.
+> [ Resume from 12:29 ]  [ Start over ]
+
+**Resume** is focused, so Enter resumes. Back leaves the player without playing. Playback resumes 5 seconds before where it stopped, to pick up the thread.
+
+### When a position is kept
+
+The rules live in `crates/media-library/src/resume.rs` (`ResumePolicy`), with no player or storage behind them:
+
+| Where playback stopped | What is kept |
+| --- | --- |
+| In the first 30 seconds | Nothing: starting over loses nothing |
+| In the last 5 % of the video, and at least in its last 30 seconds (the credits) | Nothing: the video counts as finished |
+| Anywhere else | The position and the duration |
+| Played to the end | Nothing: the point is removed |
+
+### When it is saved
+
+The position is saved while the video plays, so that a crash or a power cut loses little, and whenever playback stops (`ResumeTracker`):
+
+- every 10 seconds of playback, and after a seek of 10 seconds or more
+- as soon as playback pauses
+- when the user stops with Back, or the window closes
+
+mpv sends the events of every file through one stream, so after a new file starts, events about the file before can still be waiting. The player only trusts positions and ends once mpv has reported the new file as loaded (`PlaybackStatus::loaded`), so a position from one video is never saved for another.
+
+### Where it is stored
+
+The player only uses the `PositionStore` trait (`crates/media-library/src/positions.rs`), keyed by the media's location: its absolute path, or its URL.
+
+- **Today**, `FileStore` keeps the points in `<data dir>/phenakistiscope/resume-points.tsv` (`~/.local/share/` by default, `~/.var/app/org.phenakistiscope.Phenakistiscope/data/` in the Flatpak). The file is a header line, then one line per media: position, duration and location, separated by tabs. Each change writes a new file and puts it in place of the old one in one step, so a crash never leaves it half-written. It keeps the 1,000 most recently saved points.
+- **Once the library database exists** (#61, [ADR-0004](../adr/0004-sqlite-library-and-file-cache.md)), `Library` implements `PositionStore`, next to the rest of the user's state, and `main.rs` hands it to the player instead. Nothing else changes.
+
+If the file can't be read, the app logs why and keeps the points in memory until it quits (`MemoryStore`).
+
+## Next episode
+
+When an episode plays to its end, the player announces the next one and starts it after 10 seconds:
+
+> **Up next: Caminandes · S01E03**
+> Starts in 7 seconds.
+> [ Play now ]  [ Cancel ]
+
+**Play now** is focused. Back or **Cancel** stops there and returns to the screen before. The next episode takes the place of the one that ended, so Back from it leads to the library, not to the episode before. It is offered to resume like any video.
+
+The next episode is found from file names (`crates/media-library/src/episodes.rs`): the episode of the same show (compared without case or punctuation) with the smallest season and episode numbers after the current one's. The player looks for it on a background thread as soon as an episode starts, in:
+
+- the episode's own folder
+- if that folder is a season folder (`Season 2`, `S02`, `Saison 2`), the other season folders next to it, so the last episode of a season moves on to the first of the next
+
+A video that is not an episode, or the last episode, returns to the screen before when it ends. Once the library stores series (#63), the same rule (`next_episode`) can run on the database instead of the folders.
 
 ## Testing
 
-- `make test` runs the unit tests of `tracks.rs` (track names, languages, file-name tags, duplicates) and of `player.rs` (status updates, when the track list is read again, subtitle margins).
+- `make test` runs the unit tests of `tracks.rs` (track names, languages, file-name tags, duplicates) and of `player.rs` (status updates, when the track list is read again, subtitle margins, positions from the file before).
+- Resuming is tested at three levels: the rules and the save schedule (`crates/media-library/tests/resume.rs`), saving and restoring through both stores, including after a restart, odd file names and a damaged file (same file), and the player's session, which ignores positions from the file before (`app/src/screens/player/session.rs`).
+- The next episode is tested on names (next episode, missing episode, next season, show names written differently, last episode, films) and on folders (same folder, season folders, never outside a season folder) in `crates/media-library/tests/next_episode.rs`. The prompts' wording is tested in `app/src/screens/player/prompts.rs`.
 - The menu and the subtitles are checked by hand, with files like those in the [Formats](#formats) table: open the menu, move through every row, choose each track, change both sliders, then close the menu and go back.

@@ -9,7 +9,7 @@
 mod dialog;
 mod history;
 
-pub use dialog::Prompt;
+pub use dialog::{DialogHandle, Prompt};
 
 use crate::media::Media;
 use crate::remote::Action;
@@ -192,6 +192,14 @@ impl Navigator {
         }
     }
 
+    /// Moves to `route` in place of the current screen: Back then skips the
+    /// screen replaced, as when one episode follows another.
+    pub fn replace(&self, route: Route) {
+        if let Some(inner) = self.inner.upgrade() {
+            inner.replace(route);
+        }
+    }
+
     /// Leaves the current screen for the one before, as Back does, but
     /// without letting the screen handle Back first. Does nothing on the
     /// first screen.
@@ -202,10 +210,13 @@ impl Navigator {
     }
 
     /// Asks a question in a dialog over the current screen.
-    pub fn ask<A: Clone + 'static>(&self, prompt: Prompt<A>, on_answer: impl FnOnce(A) + 'static) {
-        if let Some(inner) = self.inner.upgrade() {
-            inner.dialogs.open(prompt, on_answer);
-        }
+    pub fn ask<A: Clone + 'static>(
+        &self,
+        prompt: Prompt<A>,
+        on_answer: impl FnOnce(A) + 'static,
+    ) -> Option<DialogHandle<A>> {
+        let inner = self.inner.upgrade()?;
+        Some(inner.dialogs.open(prompt, on_answer))
     }
 }
 
@@ -302,6 +313,14 @@ impl Inner {
             screen.leave();
         }
         self.history.borrow_mut().push(route.clone());
+        self.show(&route, Arrival::Forward);
+    }
+
+    fn replace(&self, route: Route) {
+        if let Some(screen) = self.current_screen() {
+            screen.leave();
+        }
+        self.history.borrow_mut().replace(route.clone());
         self.show(&route, Arrival::Forward);
     }
 
