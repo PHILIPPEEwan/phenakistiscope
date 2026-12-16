@@ -622,6 +622,11 @@ fn store_video(conn: &Connection, file: FileId, identity: Identity) -> Result<()
                         "INSERT INTO episode (season_id, file_id, number) VALUES (?1, ?2, ?3)",
                         params![season_id, file, episode],
                     )?;
+                    // Fetch the season again, for the new episode's title.
+                    conn.execute(
+                        "UPDATE season SET fetched_at = NULL WHERE id = ?1",
+                        [season_id],
+                    )?;
                 }
                 Some((_, old_season, old_number))
                     if old_season == season_id && old_number == episode => {}

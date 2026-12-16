@@ -1,0 +1,117 @@
+//! Tries the media library from a terminal, without the TV interface.
+//!
+//! ```sh
+//! cargo run -p media-library --example library -- add ~/Videos
+//! cargo run -p media-library --example library -- scan
+//! TMDB_API_TOKEN=... cargo run -p media-library --example library -- fetch
+//! cargo run -p media-library --example library -- list
+//! ```
+//!
+//! The library is stored in `library.sqlite3` in the current folder, or in the
+//! file named by `LIBRARY`.
+
+use anyhow::{Context, bail};
+use media_library::{Library, MetadataSources, Tmdb};
+use std::path::{Path, PathBuf};
+
+fn main() -> anyhow::Result<()> {
+    env_logger::init();
+    let database =
+        std::env::var_os("LIBRARY").map_or_else(|| PathBuf::from("library.sqlite3"), PathBuf::from);
+    let mut library =
+        Library::open(&database).with_context(|| format!("opening {}", database.display()))?;
+    let arguments: Vec<String> = std::env::args().skip(1).collect();
+    match arguments
+        .iter()
+        .map(String::as_str)
+        .collect::<Vec<_>>()
+        .as_slice()
+    {
+        ["add", folder] => {
+            let source = library.add_local_source(Path::new(folder))?;
+            println!("Added {} ({}).", source.name, source.location);
+        }
+        ["scan"] => {
+            for source in library.sources()? {
+                let report = library.scan_source(source.id, &mut |_| {})?;
+                println!(
+                    "{}: {:?}, {} files, {} added, {} changed, {} missing, {} removed",
+                    source.name,
+                    report.status,
+                    report.found,
+                    report.added,
+                    report.changed,
+                    report.marked_missing,
+                    report.removed
+                );
+                for problem in report.problems {
+                    println!("  {problem}");
+                }
+            }
+        }
+        ["fetch"] => {
+            let token = std::env::var("TMDB_API_TOKEN").context("TMDB_API_TOKEN is not set")?;
+            let sources = MetadataSources {
+                tmdb: Some(Tmdb::new(token, "en-US")),
+            };
+            let report = library.fetch_metadata(&sources, &mut |progress| {
+                eprint!("\r{}/{}", progress.done, progress.total);
+            })?;
+            eprintln!();
+            println!(
+                "{} fetched, {} not found, {} expired",
+                report.fetched, report.not_found, report.expired
+            );
+            if let Some(problem) = report.problem {
+                println!("{problem}");
+            }
+        }
+        ["list"] => list(&library)?,
+        _ => bail!("usage: library add <folder> | scan | fetch | list"),
+    }
+    Ok(())
+}
+
+fn list(library: &Library) -> anyhow::Result<()> {
+    println!("Films");
+    for movie in library.movies()? {
+        let year = movie
+            .year
+            .map(|year| format!(" ({year})"))
+            .unwrap_or_default();
+        let missing = if movie.missing { ", missing" } else { "" };
+        println!("  {}{year}{missing}", movie.title);
+        if let Some(poster) = movie.poster_url {
+            println!("    {poster}");
+        }
+    }
+    println!("Series");
+    for series in library.series()? {
+        println!("  {} ({} episodes)", series.name, series.episode_count);
+        for season in library.seasons(series.id)? {
+            for episode in library.episodes(season.id)? {
+                println!(
+                    "    S{:02}E{:02} {}",
+                    episode.season_number,
+                    episode.number,
+                    episode.title.unwrap_or_default()
+                );
+            }
+        }
+    }
+    println!("Albums");
+    for album in library.albums()? {
+        println!(
+            "  {}, {} ({} tracks)",
+            album.artist_name, album.title, album.track_count
+        );
+        for track in library.tracks(album.id)? {
+            let number = track
+                .number
+                .map(|number| format!("{number:02} "))
+                .unwrap_or_default();
+            println!("    {number}{}", track.title);
+        }
+    }
+    Ok(())
+}
