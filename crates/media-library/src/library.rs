@@ -6,7 +6,7 @@
 use crate::{Error, Result};
 use rusqlite::Connection;
 use std::path::Path;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 /// The schema migrations, applied in order. The database's `user_version` is
 /// the number of migrations already applied.
@@ -80,6 +80,24 @@ impl Library {
             .conn
             .pragma_query_value(None, "user_version", |row| row.get(0))?)
     }
+}
+
+/// The current time, in seconds since the Unix epoch.
+pub(crate) fn unix_now() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |since| since.as_secs() as i64)
+}
+
+/// Deletes the series, seasons, albums and artists left without any media,
+/// after files or sources were deleted.
+pub(crate) fn delete_orphans(conn: &Connection) -> rusqlite::Result<()> {
+    conn.execute_batch(
+        "DELETE FROM season WHERE id NOT IN (SELECT season_id FROM episode);
+         DELETE FROM series WHERE id NOT IN (SELECT series_id FROM season);
+         DELETE FROM album WHERE id NOT IN (SELECT album_id FROM track);
+         DELETE FROM artist WHERE id NOT IN (SELECT artist_id FROM album);",
+    )
 }
 
 #[cfg(test)]

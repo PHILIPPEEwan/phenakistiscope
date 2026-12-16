@@ -9,6 +9,11 @@ pub enum Error {
     #[error("{0}")]
     Io(#[from] std::io::Error),
 
+    /// A source the user tried to add was refused. The message says why, and
+    /// what to do: show it next to the field.
+    #[error("{0}")]
+    InvalidSource(crate::sources::InvalidSource),
+
     #[error(
         "the library was created by a newer version of Phenakistiscope \
          (schema version {found}, this version knows up to {supported})"
