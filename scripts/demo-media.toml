@@ -1,0 +1,528 @@
+# The demo media library: every item, where to download it, where to save it,
+# and its license. Read by scripts/download_demo_media.py.
+#
+# Every work is free to share. `license_source` is where its license was
+# checked. `save_as` is relative to <dest>/Videos for films and episodes, and
+# to <dest>/Music for tracks. Some file names are messy on purpose, to show
+# the recognition of film and episode names. `extras` are subtitle files
+# saved next to the video, under the same license.
+#
+# To add an item, give it every field; `size` and `sha256` come from
+# `sha256sum` and `stat -c %s` on a downloaded copy.
+
+schema = 1
+
+[licenses."CC-BY-2.5"]
+name = "Creative Commons Attribution 2.5 Generic"
+url = "https://creativecommons.org/licenses/by/2.5/"
+
+[licenses."CC-BY-3.0"]
+name = "Creative Commons Attribution 3.0 Unported"
+url = "https://creativecommons.org/licenses/by/3.0/"
+
+[licenses."CC-BY-4.0"]
+name = "Creative Commons Attribution 4.0 International"
+url = "https://creativecommons.org/licenses/by/4.0/"
+
+[licenses."CC-BY-ND-3.0"]
+name = "Creative Commons Attribution-NoDerivs 3.0 Unported"
+url = "https://creativecommons.org/licenses/by-nd/3.0/"
+
+# Films
+
+[[items]]
+# A dotted release name, with the year and quality tags.
+kind = "film"
+title = "Big Buck Bunny (2008)"
+author = "Blender Foundation"
+license = "CC-BY-3.0"
+source = "https://peach.blender.org/"
+license_source = "https://peach.blender.org/about/"
+attribution = "Big Buck Bunny (2008) © Blender Foundation, peach.blender.org"
+url = "https://archive.org/download/BigBuckBunny_124/Content/big_buck_bunny_720p_surround.mp4"
+save_as = "Films/Big.Buck.Bunny.2008.720p.x264.mp4"
+size = 61878609
+sha256 = "46f62396c755e1ed0ab856a1521378d54196e125ef1a1643a199af087a15046b"
+
+[[items]]
+# Underscores and no year.
+kind = "film"
+title = "Elephants Dream (2006)"
+author = "Blender Foundation"
+license = "CC-BY-2.5"
+source = "https://orange.blender.org/"
+license_source = "https://orange.blender.org/"
+attribution = "Elephants Dream (2006) © Blender Foundation, orange.blender.org"
+url = "https://download.blender.org/ED/elephantsdream-720-h264-st-aac.mov"
+save_as = "Films/elephants_dream_720p_h264.mov"
+size = 152496338
+sha256 = "6fc295e0e92835316ec95929ccfc664b05ed2434f673e6f5e684f98f7558a547"
+
+[[items]]
+# A folder of its own, with French, Dutch and Polish subtitles next to the film.
+kind = "film"
+title = "Sintel (2010)"
+author = "Blender Foundation"
+license = "CC-BY-3.0"
+source = "https://durian.blender.org/"
+license_source = "https://durian.blender.org/about/"
+attribution = "Sintel (2010) © Blender Foundation, durian.blender.org"
+url = "https://archive.org/download/Sintel/sintel-2048-stereo.mp4"
+save_as = "Films/Sintel (2010)/Sintel (2010).mp4"
+size = 282690045
+sha256 = "24820089e5882c604eec07d6a2382ab28d28a951909aea29b0ab63fb63d80299"
+
+[[items.extras]]
+url = "https://download.blender.org/durian/subs/sintel_fr.srt"
+save_as = "Films/Sintel (2010)/Sintel (2010).fr.srt"
+size = 1728
+sha256 = "9a15ca906821342af2b34aa324130272aec911733bd0465c619b95474753062a"
+
+[[items.extras]]
+url = "https://download.blender.org/durian/subs/sintel_nl.srt"
+save_as = "Films/Sintel (2010)/Sintel (2010).nl.srt"
+size = 1531
+sha256 = "af6991a33a1721e91eff07310437722f4db4cb9bcc705090c7615f02b6329d24"
+
+[[items.extras]]
+url = "https://download.blender.org/durian/subs/sintel_pl.srt"
+save_as = "Films/Sintel (2010)/Sintel (2010).pl.srt"
+size = 1606
+sha256 = "6ae63dc9638ecd4e416d7ce130b57ffef58818078ff5749d0e1b2ffb6996ba19"
+
+[[items]]
+# Bracketed tags, with subtitles in a Subs folder.
+kind = "film"
+title = "Tears of Steel (2012)"
+author = "Blender Foundation"
+license = "CC-BY-3.0"
+source = "https://mango.blender.org/"
+license_source = "https://mango.blender.org/about/"
+attribution = "Tears of Steel (2012) © Blender Foundation, mango.blender.org"
+url = "https://download.blender.org/demo/movies/ToS/tears_of_steel_720p.mov"
+save_as = "Films/[BlenderStudio] Tears of Steel (2012) [720p].mov"
+size = 372178639
+sha256 = "efa9062d9cdb7a338e40ad530dfdf234806743f29ae6a1a136b97ece4e588e8f"
+
+[[items.extras]]
+url = "https://download.blender.org/demo/movies/ToS/subtitles/TOS-en.srt"
+save_as = "Films/Subs/[BlenderStudio] Tears of Steel (2012) [720p].en.srt"
+size = 4764
+sha256 = "ce9578f6fe098a5821045a38884b229160f9e7ba27890448a92f5be330c6e6fe"
+
+[[items.extras]]
+url = "https://download.blender.org/demo/movies/ToS/subtitles/TOS-de.srt"
+save_as = "Films/Subs/[BlenderStudio] Tears of Steel (2012) [720p].de.srt"
+size = 4851
+sha256 = "666685daa9064a5a59144e47bddd2d570bbdda199df6e4e39f3273e479ab1f4b"
+
+[[items.extras]]
+url = "https://download.blender.org/demo/movies/ToS/subtitles/TOS-fr-orig.srt"
+save_as = "Films/Subs/[BlenderStudio] Tears of Steel (2012) [720p].fr.srt"
+size = 4908
+sha256 = "94cc887d34c83ee909dfe141edaccc2afc1ae8c23c7929b60e2f73905968c708"
+
+[[items]]
+kind = "film"
+title = "Cosmos Laundromat (2015)"
+author = "Blender Foundation"
+license = "CC-BY-4.0"
+source = "https://gooseberry.blender.org/"
+license_source = "https://archive.org/details/CosmosLaundromatFirstCycle"
+attribution = "Cosmos Laundromat (2015) © Blender Foundation, gooseberry.blender.org"
+url = "https://archive.org/download/CosmosLaundromatFirstCycle/Cosmos%20Laundromat%20-%20First%20Cycle%20%281080p%29.mp4"
+save_as = "Films/Cosmos.Laundromat.2015.1080p.WEB.mp4"
+size = 220087570
+sha256 = "ed4f43b895920072f8e995520d85f8470708a2909258ab5b6d102e7a3f5fca0f"
+
+[[items.extras]]
+url = "https://archive.org/download/CosmosLaundromatFirstCycle/CosmosLaundromat-FirstCycle1080p.en.srt"
+save_as = "Films/Cosmos.Laundromat.2015.1080p.WEB.en.srt"
+size = 3949
+sha256 = "a0e809f66916085d066636d53dbbd89ebcdedb08bbedbb22c070bfea30278aa9"
+
+[[items.extras]]
+url = "https://archive.org/download/CosmosLaundromatFirstCycle/CosmosLaundromat-FirstCycle1080p.es.srt"
+save_as = "Films/Cosmos.Laundromat.2015.1080p.WEB.es.srt"
+size = 3907
+sha256 = "7a6589e8b01444efc72940c551f2975e1da488e918321340cca008e819437d29"
+
+[[items.extras]]
+url = "https://archive.org/download/CosmosLaundromatFirstCycle/CosmosLaundromat-FirstCycle1080p.fr.srt"
+save_as = "Films/Cosmos.Laundromat.2015.1080p.WEB.fr.srt"
+size = 4119
+sha256 = "3dac8d90f19c603a96c3e49701bbaed5775de25bcae930218c9e46148e8caa04"
+
+[[items.extras]]
+url = "https://archive.org/download/CosmosLaundromatFirstCycle/CosmosLaundromat-FirstCycle1080p.it.srt"
+save_as = "Films/Cosmos.Laundromat.2015.1080p.WEB.it.srt"
+size = 3941
+sha256 = "116e51783f4330d53b87056d1a4fc0dbbcbeb6806a3310fcbab5fb5450e2b0f5"
+
+[[items]]
+kind = "film"
+title = "Spring (2019)"
+author = "Blender Animation Studio"
+license = "CC-BY-4.0"
+source = "https://studio.blender.org/projects/spring/"
+license_source = "https://archive.org/details/springopenmovie"
+attribution = "Spring (2019) © Blender Animation Studio, studio.blender.org/projects/spring"
+url = "https://archive.org/download/springopenmovie/springopenmovie.mp4"
+save_as = "Films/spring.2019.1080p.mp4"
+size = 90190341
+sha256 = "c4965c017428ce5ac5c0d51e52692505842f4cb3c0b582c8bbb7cc4e056a5931"
+
+[[items]]
+kind = "film"
+title = "Sprite Fright (2021)"
+author = "Blender Studio"
+license = "CC-BY-4.0"
+source = "https://studio.blender.org/projects/sprite-fright/"
+license_source = "https://archive.org/details/sprite-fright"
+attribution = "Sprite Fright (2021) © Blender Studio, studio.blender.org/projects/sprite-fright"
+url = "https://archive.org/download/sprite-fright/Sprite%20Fright%20-%20Open%20Movie%20by%20Blender%20Studio-804p.mp4"
+save_as = "Films/Sprite Fright (2021) - Open Movie by Blender Studio [804p].mp4"
+size = 110581245
+sha256 = "85af52d5f82976256d5f091aea4cf276a3d8599d14d36bae5d51e43a9acfd076"
+
+# Series
+
+[[items]]
+kind = "episode"
+title = "Caminandes, episode 1: Llama Drama"
+author = "Pablo Vazquez, Blender Foundation"
+license = "CC-BY-3.0"
+source = "https://studio.blender.org/films/"
+license_source = "https://archive.org/details/Caminandes1LlamaDrama"
+attribution = "Caminandes 1: Llama Drama © Pablo Vazquez, Blender Foundation, caminandes.com"
+url = "https://archive.org/download/Caminandes1LlamaDrama/01_llama_drama_1080p.mp4"
+save_as = "Series/Caminandes/Season 1/Caminandes.S01E01.Llama.Drama.1080p.mp4"
+size = 35103580
+sha256 = "90cbebdd3ce684a7f8716d45dee1f52d2b1608fd22966637b4d26af1a6db0ebf"
+
+[[items]]
+kind = "episode"
+title = "Caminandes, episode 2: Gran Dillama"
+author = "Pablo Vazquez, Blender Foundation"
+license = "CC-BY-3.0"
+source = "https://studio.blender.org/films/"
+license_source = "https://archive.org/details/Caminandes2GranDillama"
+attribution = "Caminandes 2: Gran Dillama © Pablo Vazquez, Blender Foundation, caminandes.com"
+url = "https://archive.org/download/Caminandes2GranDillama/02_gran_dillama_1080p.mp4"
+save_as = "Series/Caminandes/Season 1/caminandes 1x02 gran dillama.mp4"
+size = 125974946
+sha256 = "468e6743c674689a728726bbe4bb4b2a65bd8702a89f021af26a8bb4d450eebd"
+
+[[items]]
+kind = "episode"
+title = "Caminandes, episode 3: Llamigos"
+author = "Blender Foundation"
+license = "CC-BY-3.0"
+source = "https://studio.blender.org/films/"
+license_source = "https://archive.org/details/CaminandesLlamigos"
+attribution = "Caminandes 3: Llamigos © Blender Foundation, caminandes.com"
+url = "https://archive.org/download/CaminandesLlamigos/Caminandes_%20Llamigos-1080p.webm"
+save_as = "Series/Caminandes/Season 1/Caminandes_-_s01e03_-_Llamigos.webm"
+size = 38041423
+sha256 = "16e757a80ffec51a8423f0c7a267adbaf78b533656ddd488eccc2caaf947d99c"
+
+# Music
+
+[[items]]
+kind = "track"
+title = "Niles Blues"
+author = "Kevin MacLeod"
+license = "CC-BY-3.0"
+source = "https://incompetech.com/"
+license_source = "https://archive.org/details/Blues_Sampler-9614"
+attribution = "“Niles Blues” by Kevin MacLeod (incompetech.com)"
+url = "https://archive.org/download/Blues_Sampler-9614/Kevin_MacLeod_-_01_-_Niles_Blues.mp3"
+save_as = "Kevin MacLeod/Blues Sampler/01 - Niles Blues.mp3"
+size = 6248640
+sha256 = "8c0052ce371d8b54634406562f077f15960ed00145debb51359549d2558e0bb5"
+
+[[items]]
+kind = "track"
+title = "Porch Blues"
+author = "Kevin MacLeod"
+license = "CC-BY-3.0"
+source = "https://incompetech.com/"
+license_source = "https://archive.org/details/Blues_Sampler-9614"
+attribution = "“Porch Blues” by Kevin MacLeod (incompetech.com)"
+url = "https://archive.org/download/Blues_Sampler-9614/Kevin_MacLeod_-_02_-_Porch_Blues.mp3"
+save_as = "Kevin MacLeod/Blues Sampler/02 - Porch Blues.mp3"
+size = 4064170
+sha256 = "78d1bb8569560029a1c6b3ffc5cead543bb43063bff2920598d14d549d46d48c"
+
+[[items]]
+kind = "track"
+title = "Matt's Blues"
+author = "Kevin MacLeod"
+license = "CC-BY-3.0"
+source = "https://incompetech.com/"
+license_source = "https://archive.org/details/Blues_Sampler-9614"
+attribution = "“Matt's Blues” by Kevin MacLeod (incompetech.com)"
+url = "https://archive.org/download/Blues_Sampler-9614/Kevin_MacLeod_-_03_-_Matts_Blues.mp3"
+save_as = "Kevin MacLeod/Blues Sampler/03 - Matt's Blues.mp3"
+size = 6803460
+sha256 = "4ee5b959bb0c6975bda795d53308b591b514e2d2d17138cceb078c92b94206c9"
+
+[[items]]
+kind = "track"
+title = "DD Groove"
+author = "Kevin MacLeod"
+license = "CC-BY-3.0"
+source = "https://incompetech.com/"
+license_source = "https://archive.org/details/Blues_Sampler-9614"
+attribution = "“DD Groove” by Kevin MacLeod (incompetech.com)"
+url = "https://archive.org/download/Blues_Sampler-9614/Kevin_MacLeod_-_04_-_DD_Groove.mp3"
+save_as = "Kevin MacLeod/Blues Sampler/04 - DD Groove.mp3"
+size = 8962286
+sha256 = "139c9da0c7246ef3c85a6f774ecfd6b4824924e3e3e98bf3bb1a96225a260374"
+
+[[items]]
+kind = "track"
+title = "Whiskey on the Mississippi"
+author = "Kevin MacLeod"
+license = "CC-BY-3.0"
+source = "https://incompetech.com/"
+license_source = "https://archive.org/details/Blues_Sampler-9614"
+attribution = "“Whiskey on the Mississippi” by Kevin MacLeod (incompetech.com)"
+url = "https://archive.org/download/Blues_Sampler-9614/Kevin_MacLeod_-_05_-_Whiskey_on_the_Mississippi.mp3"
+save_as = "Kevin MacLeod/Blues Sampler/05 - Whiskey on the Mississippi.mp3"
+size = 7817475
+sha256 = "6da7daa4bdfd2d61b4339ec6198744985f36ada57f1a0088984b0f0a07e685b7"
+
+[[items]]
+kind = "track"
+title = "Hustle"
+author = "Kevin MacLeod"
+license = "CC-BY-3.0"
+source = "https://incompetech.com/"
+license_source = "https://archive.org/details/Blues_Sampler-9614"
+attribution = "“Hustle” by Kevin MacLeod (incompetech.com)"
+url = "https://archive.org/download/Blues_Sampler-9614/Kevin_MacLeod_-_06_-_Hustle.mp3"
+save_as = "Kevin MacLeod/Blues Sampler/06 - Hustle.mp3"
+size = 4824325
+sha256 = "3abaface75b7ec5d25af85fa775c4ad49d3e3615bd12a98cfac107d16250e180"
+
+[[items]]
+kind = "track"
+title = "Dirt Rhodes"
+author = "Kevin MacLeod"
+license = "CC-BY-3.0"
+source = "https://incompetech.com/"
+license_source = "https://archive.org/details/Blues_Sampler-9614"
+attribution = "“Dirt Rhodes” by Kevin MacLeod (incompetech.com)"
+url = "https://archive.org/download/Blues_Sampler-9614/Kevin_MacLeod_-_07_-_Dirt_Rhodes.mp3"
+save_as = "Kevin MacLeod/Blues Sampler/07 - Dirt Rhodes.mp3"
+size = 4926896
+sha256 = "05df615ac3c8dba2f20c6897c1d91002f8974fec0028c4af0363f88992e95257"
+
+[[items]]
+kind = "track"
+title = "Slow Burn"
+author = "Kevin MacLeod"
+license = "CC-BY-3.0"
+source = "https://incompetech.com/"
+license_source = "https://archive.org/details/Blues_Sampler-9614"
+attribution = "“Slow Burn” by Kevin MacLeod (incompetech.com)"
+url = "https://archive.org/download/Blues_Sampler-9614/Kevin_MacLeod_-_08_-_Slow_Burn.mp3"
+save_as = "Kevin MacLeod/Blues Sampler/08 - Slow Burn.mp3"
+size = 9261117
+sha256 = "aac8b33552c16d166b408e039dec8ad32cb969a22ec399be884147272ec80f12"
+
+[[items]]
+kind = "track"
+title = "AcidJazz"
+author = "Kevin MacLeod"
+license = "CC-BY-3.0"
+source = "https://incompetech.com/"
+license_source = "https://archive.org/details/Jazz_Sampler-9619"
+attribution = "“AcidJazz” by Kevin MacLeod (incompetech.com)"
+url = "https://archive.org/download/Jazz_Sampler-9619/Kevin_MacLeod_-_AcidJazz.mp3"
+save_as = "Kevin MacLeod/Jazz Sampler/Kevin_MacLeod_-_AcidJazz.mp3"
+size = 5090909
+sha256 = "6e997ee469f3613a2aec4dc9f598f947a3b009bf9e02426fa78e0ebe7bee6d14"
+
+[[items]]
+kind = "track"
+title = "Acid Trumpet"
+author = "Kevin MacLeod"
+license = "CC-BY-3.0"
+source = "https://incompetech.com/"
+license_source = "https://archive.org/details/Jazz_Sampler-9619"
+attribution = "“Acid Trumpet” by Kevin MacLeod (incompetech.com)"
+url = "https://archive.org/download/Jazz_Sampler-9619/Kevin_MacLeod_-_Acid_Trumpet.mp3"
+save_as = "Kevin MacLeod/Jazz Sampler/Kevin_MacLeod_-_Acid_Trumpet.mp3"
+size = 5090909
+sha256 = "66c0283706528811426c930028085843a1dcf782989ebf5bb20af976876c4c33"
+
+[[items]]
+kind = "track"
+title = "As I Figure"
+author = "Kevin MacLeod"
+license = "CC-BY-3.0"
+source = "https://incompetech.com/"
+license_source = "https://archive.org/details/Jazz_Sampler-9619"
+attribution = "“As I Figure” by Kevin MacLeod (incompetech.com)"
+url = "https://archive.org/download/Jazz_Sampler-9619/Kevin_MacLeod_-_As_I_Figure.mp3"
+save_as = "Kevin MacLeod/Jazz Sampler/Kevin_MacLeod_-_As_I_Figure.mp3"
+size = 8813705
+sha256 = "97c1d10be0a7e2a782cef87142017534a053ca9d458193b81ab0218086a244e7"
+
+[[items]]
+kind = "track"
+title = "Backed Vibes Clean"
+author = "Kevin MacLeod"
+license = "CC-BY-3.0"
+source = "https://incompetech.com/"
+license_source = "https://archive.org/details/Jazz_Sampler-9619"
+attribution = "“Backed Vibes Clean” by Kevin MacLeod (incompetech.com)"
+url = "https://archive.org/download/Jazz_Sampler-9619/Kevin_MacLeod_-_Backed_Vibes_Clean.mp3"
+save_as = "Kevin MacLeod/Jazz Sampler/Kevin_MacLeod_-_Backed_Vibes_Clean.mp3"
+size = 9277779
+sha256 = "d7fe5e6bfc852ddaba959989be763f4632b1cdf755766063caf3acdf573a50c2"
+
+[[items]]
+kind = "track"
+title = "Corncob"
+author = "Kevin MacLeod"
+license = "CC-BY-3.0"
+source = "https://incompetech.com/"
+license_source = "https://archive.org/details/Jazz_Sampler-9619"
+attribution = "“Corncob” by Kevin MacLeod (incompetech.com)"
+url = "https://archive.org/download/Jazz_Sampler-9619/Kevin_MacLeod_-_Corncob.mp3"
+save_as = "Kevin MacLeod/Jazz Sampler/Kevin_MacLeod_-_Corncob.mp3"
+size = 2221213
+sha256 = "578bc80174be6fd2be99a1a420e5859ea66531ef6ff34f2f823ccfd6b9d293c2"
+
+[[items]]
+kind = "track"
+title = "Dances and Dames"
+author = "Kevin MacLeod"
+license = "CC-BY-3.0"
+source = "https://incompetech.com/"
+license_source = "https://archive.org/details/Jazz_Sampler-9619"
+attribution = "“Dances and Dames” by Kevin MacLeod (incompetech.com)"
+url = "https://archive.org/download/Jazz_Sampler-9619/Kevin_MacLeod_-_Dances_and_Dames.mp3"
+save_as = "Kevin MacLeod/Jazz Sampler/Kevin_MacLeod_-_Dances_and_Dames.mp3"
+size = 5962419
+sha256 = "311ea7e21c933a2b2f2c670aa63e38743d0792972e317767a23bb3aeca550f32"
+
+[[items]]
+kind = "track"
+title = "Faster Does It"
+author = "Kevin MacLeod"
+license = "CC-BY-3.0"
+source = "https://incompetech.com/"
+license_source = "https://archive.org/details/Jazz_Sampler-9619"
+attribution = "“Faster Does It” by Kevin MacLeod (incompetech.com)"
+url = "https://archive.org/download/Jazz_Sampler-9619/Kevin_MacLeod_-_Faster_Does_It.mp3"
+save_as = "Kevin MacLeod/Jazz Sampler/Kevin_MacLeod_-_Faster_Does_It.mp3"
+size = 7275665
+sha256 = "f66d7dff4a9389ff85b35b0bde8f18075f5768f8cbf31c7b9ac46848166abab1"
+
+[[items]]
+kind = "track"
+title = "I Knew a Guy"
+author = "Kevin MacLeod"
+license = "CC-BY-3.0"
+source = "https://incompetech.com/"
+license_source = "https://archive.org/details/Jazz_Sampler-9619"
+attribution = "“I Knew a Guy” by Kevin MacLeod (incompetech.com)"
+url = "https://archive.org/download/Jazz_Sampler-9619/Kevin_MacLeod_-_I_Knew_a_Guy.mp3"
+save_as = "Kevin MacLeod/Jazz Sampler/Kevin_MacLeod_-_I_Knew_a_Guy.mp3"
+size = 6044335
+sha256 = "27a7f984287578d2b79b183f011572499aa821ef0dd9db52becfe830a021e129"
+
+[[items]]
+kind = "track"
+title = "Night on the Docks - Sax"
+author = "Kevin MacLeod"
+license = "CC-BY-3.0"
+source = "https://incompetech.com/"
+license_source = "https://archive.org/details/Jazz_Sampler-9619"
+attribution = "“Night on the Docks - Sax” by Kevin MacLeod (incompetech.com)"
+url = "https://archive.org/download/Jazz_Sampler-9619/Kevin_MacLeod_-_Night_on_the_Docks_-_Sax.mp3"
+save_as = "Kevin MacLeod/Jazz Sampler/Kevin_MacLeod_-_Night_on_the_Docks_-_Sax.mp3"
+size = 5919408
+sha256 = "928fdad33956eb754ceacfe03e1af54ff38338d944719e1ad0a0a4f2a30502e0"
+
+[[items]]
+kind = "track"
+title = "Off to Osaka"
+author = "Kevin MacLeod"
+license = "CC-BY-3.0"
+source = "https://incompetech.com/"
+license_source = "https://archive.org/details/Jazz_Sampler-9619"
+attribution = "“Off to Osaka” by Kevin MacLeod (incompetech.com)"
+url = "https://archive.org/download/Jazz_Sampler-9619/Kevin_MacLeod_-_Off_to_Osaka.mp3"
+save_as = "Kevin MacLeod/Jazz Sampler/Kevin_MacLeod_-_Off_to_Osaka.mp3"
+size = 4021693
+sha256 = "772868c9a0cd8abd97b4f2f6d8e1d686c21808fd7a0e59ee67898a8aac7c108a"
+
+[[items]]
+kind = "track"
+title = "Vibe Ace"
+author = "Kevin MacLeod"
+license = "CC-BY-3.0"
+source = "https://incompetech.com/"
+license_source = "https://archive.org/details/Jazz_Sampler-9619"
+attribution = "“Vibe Ace” by Kevin MacLeod (incompetech.com)"
+url = "https://archive.org/download/Jazz_Sampler-9619/Kevin_MacLeod_-_Vibe_Ace.mp3"
+save_as = "Kevin MacLeod/Jazz Sampler/Kevin_MacLeod_-_Vibe_Ace.mp3"
+size = 2521098
+sha256 = "14634cc7c6f825db857c1594ac8c609bf49321336f625bd6559a039644bfc9f6"
+
+[[items]]
+kind = "track"
+title = "40 Years Later"
+author = "Joram Letwory"
+license = "CC-BY-ND-3.0"
+source = "https://mango.blender.org/"
+license_source = "https://download.blender.org/demo/movies/ToS/Tears-Of-Steel-OST/copyright.txt"
+attribution = "“40 Years Later” from the Tears of Steel soundtrack © Joram Letwory, www.tearsofsteel.org"
+url = "https://download.blender.org/demo/movies/ToS/Tears-Of-Steel-OST/01%2040%20years%20later.mp3"
+save_as = "Joram Letwory/Tears of Steel (Original Soundtrack)/01 40 years later.mp3"
+size = 1246480
+sha256 = "06e3622e8b0627aacdc00ca25a250197a5f90d445424862a4f37425c2ce48d66"
+
+[[items]]
+kind = "track"
+title = "The Dome"
+author = "Joram Letwory"
+license = "CC-BY-ND-3.0"
+source = "https://mango.blender.org/"
+license_source = "https://download.blender.org/demo/movies/ToS/Tears-Of-Steel-OST/copyright.txt"
+attribution = "“The Dome” from the Tears of Steel soundtrack © Joram Letwory, www.tearsofsteel.org"
+url = "https://download.blender.org/demo/movies/ToS/Tears-Of-Steel-OST/02%20The%20dome.mp3"
+save_as = "Joram Letwory/Tears of Steel (Original Soundtrack)/02 The dome.mp3"
+size = 12446741
+sha256 = "ec03d47cfbfe52b4547f8bcc343b2006c438768c5c45566b91a01851f663f443"
+
+[[items]]
+kind = "track"
+title = "The Battle"
+author = "Joram Letwory"
+license = "CC-BY-ND-3.0"
+source = "https://mango.blender.org/"
+license_source = "https://download.blender.org/demo/movies/ToS/Tears-Of-Steel-OST/copyright.txt"
+attribution = "“The Battle” from the Tears of Steel soundtrack © Joram Letwory, www.tearsofsteel.org"
+url = "https://download.blender.org/demo/movies/ToS/Tears-Of-Steel-OST/03%20The%20battle.mp3"
+save_as = "Joram Letwory/Tears of Steel (Original Soundtrack)/03 The battle.mp3"
+size = 4926611
+sha256 = "a70b99670cb3b6a7b89632a1dc059d9d8364eaeda5b7daa65064ba6ccbf5e262"
+
+[[items]]
+kind = "track"
+title = "End Credits"
+author = "Joram Letwory"
+license = "CC-BY-ND-3.0"
+source = "https://mango.blender.org/"
+license_source = "https://download.blender.org/demo/movies/ToS/Tears-Of-Steel-OST/copyright.txt"
+attribution = "“End Credits” from the Tears of Steel soundtrack © Joram Letwory, www.tearsofsteel.org"
+url = "https://download.blender.org/demo/movies/ToS/Tears-Of-Steel-OST/04%20End%20credits.mp3"
+save_as = "Joram Letwory/Tears of Steel (Original Soundtrack)/04 End credits.mp3"
+size = 4126219
+sha256 = "683956870d92a413384ea3d4e3a3376a4ebeb698c018cd3f812707ffdbb27a7a"

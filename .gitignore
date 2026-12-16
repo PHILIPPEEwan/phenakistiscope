@@ -29,6 +29,9 @@
 # Generated from Cargo.lock by `make flatpak-sources`
 /packaging/flatpak/cargo-sources.json
 
+# Python bytecode, written when the scripts' tests run
+__pycache__/
+
 # Editors and OS files
 .idea/
 .vscode/

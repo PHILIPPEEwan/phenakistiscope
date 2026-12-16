@@ -10,8 +10,10 @@ CARGO_GENERATOR := dist/flatpak-cargo-generator.py
 CARGO_GENERATOR_COMMIT := 41c20aa10819cdb2a4f3ca171758a96d1955c018
 CARGO_GENERATOR_SHA256 := 0a2db6be87d75910facef28ab46d4d6460802e8419ab850d0caa6a364d26b380
 WIKI_DIR ?= dist/wiki
+# Where make demo-media saves the demo library: DEST/Videos and DEST/Music.
+DEST ?= media
 
-.PHONY: check fmt fmt-check lint test build wiki flatpak flatpak-sources
+.PHONY: check fmt fmt-check lint test test-scripts build wiki demo-media flatpak flatpak-sources
 
 check: lint test
 
@@ -27,12 +29,21 @@ lint: fmt-check
 test:
 	$(CARGO) test --workspace --locked
 
+# The tests of the Python scripts in scripts/. They need no network.
+test-scripts:
+	python3 -m unittest discover -s scripts/tests
+
 build:
 	$(CARGO) build --workspace --release --locked
 
 # The GitHub wiki, generated from the Markdown docs. Fails on a broken link.
 wiki:
 	python3 scripts/docs_to_wiki.py $(WIKI_DIR)
+
+# The legal demo library: films, a series and music, each with its license
+# next to it. The list is scripts/demo-media.toml. Run again to resume or repair.
+demo-media:
+	python3 scripts/download_demo_media.py --dest $(DEST)
 
 # The Flatpak targets need flatpak-builder and uv: run them inside the CI
 # container, as docs/technical/ci-cd.md#continuous-delivery shows.
