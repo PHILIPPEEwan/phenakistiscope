@@ -76,6 +76,8 @@ For each source, the scanner lists the files and compares each one's size and mo
 - Metadata is fetched once, when a media item is added, and stored in the database.
 - It is refreshed only on request (the user asks for it, or corrects a recognition), or once it is older than 30 days and the network is available.
 - If the API doesn't answer, the app keeps what it has and tries again later. Nothing in the interface waits for the network.
+- TMDB's terms forbid keeping its data for more than 6 months. TMDB data that couldn't be refreshed for 6 months is deleted, images included, and the item falls back to what was read from its file. The user's own state stays. See [External APIs](../technical/external-apis.md).
+- Albums are not refreshed after 30 days, only on request: MusicBrainz asks applications not to poll it for changes.
 
 ### Share passwords: the system keyring
 

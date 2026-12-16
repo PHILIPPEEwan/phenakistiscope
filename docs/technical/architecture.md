@@ -5,7 +5,7 @@ This page is the map of Phenakistiscope: its components, how data moves between 
 The code has two parts so far:
 
 - `app/`: the TV app. It opens a fullscreen GTK 4 window and plays one video through libmpv.
-- `crates/media-library/`: the library code. It recognizes films and episodes from file names.
+- `crates/media-library/`: the library. It scans local folders and SMB shares, recognizes films, episodes and music, fetches their metadata and images, and stores everything in SQLite. See [Media library](media-library.md).
 
 Everything else on this page is **planned**, and marked as such.
 
@@ -27,7 +27,7 @@ flowchart LR
             scanner["Scanner and<br/>metadata fetcher"]
             host["Extension host"]
         end
-        library[("Library<br/>SQLite + image cache<br/>(planned)")]
+        library[("Library<br/>SQLite + image cache")]
     end
 
     subgraph ext["One process per extension (planned)"]
@@ -58,8 +58,8 @@ flowchart LR
 | TV interface | `app/` | Planned: Suivi 2 and 3 | Home screen, library views, settings. Navigation with arrows, Enter and Back, with a visible focus. Applies the theme. | [ADR-0002](../adr/0002-rust-and-gtk4-for-the-tv-app.md) |
 | Player | `app/src/player.rs`, `app/src/video_view.rs`, `app/src/tracks.rs`, `app/src/track_menu.rs` | **Exists** | Plays video and music through libmpv, with a choice of audio and subtitle tracks. Our GTK widgets draw on top of the video. See [Playback](playback.md). | [ADR-0003](../adr/0003-libmpv-render-api-in-a-gtk-gl-area.md) |
 | File-name recognition | `crates/media-library/src/filename.rs` | **Exists** | Finds the title, year, season and episode in a file name. | |
-| Library | `crates/media-library/` | Planned: Suivi 2 | Stores sources, media, metadata and the user's state (watched, favorites, resume positions) in SQLite. Caches images as files. | [ADR-0004](../adr/0004-sqlite-library-and-file-cache.md) |
-| Scanner and metadata fetcher | `crates/media-library/` | Planned: Suivi 2 | Lists the files in each source, keeps only what changed, recognizes each file, and fetches its metadata and images. | [ADR-0004](../adr/0004-sqlite-library-and-file-cache.md) |
+| Library | `crates/media-library/` | **Exists** | Stores sources, media, metadata and the user's state (watched, favorites, resume positions) in SQLite. Caches images as files. Mounts SMB shares. See [Data model](data-model.md). | [ADR-0004](../adr/0004-sqlite-library-and-file-cache.md), [ADR-0008](../adr/0008-smb-shares-through-gvfs.md) |
+| Scanner and metadata fetcher | `crates/media-library/` | **Exists** | Lists the files in each source, keeps only what changed, recognizes each file, and fetches its metadata and images. See [Media library](media-library.md). | [ADR-0004](../adr/0004-sqlite-library-and-file-cache.md) |
 | Control API server | `crates/control-api/` | Planned: Suivi 3 | Serves the remote page, the HTTP API and the WebSocket events. Pairs phones and checks their token on every request. | [ADR-0005](../adr/0005-phone-remote-over-http-and-websocket.md) |
 | Remote page | `remote/` | Planned: Suivi 3 | The page the phone opens: directional pad, playback controls, library browsing, what's playing. | [ADR-0005](../adr/0005-phone-remote-over-http-and-websocket.md) |
 | Extension host | `crates/extension-host/` | Planned: Suivi 3 | Installs, starts, stops and uninstalls extensions. Answers their requests, after checking their permissions. | [ADR-0006](../adr/0006-extensions-in-sandboxed-processes.md) |
@@ -74,13 +74,14 @@ GTK only runs on one thread, the main thread. Anything slow (network, disk, scan
 | --- | --- |
 | GTK main thread | The TV interface, the player, and anything that touches a widget |
 | mpv's own threads | Decoding, audio output, demuxing. Started and managed by libmpv. |
-| Background runtime (planned) | A Tokio runtime with a few threads: the control API server, metadata requests, and the extension host's communication with extension processes |
-| Scanner thread (planned) | Walks the sources and writes to the library, so that a long scan never freezes the interface |
+| Background runtime (planned) | A Tokio runtime with a few threads: the control API server, and the extension host's communication with extension processes |
+| Scanner thread | Walks a source and writes to the library, so that a long scan never freezes the interface (`spawn_scan`) |
+| Metadata thread | Fetches metadata and images from the network after a scan, with blocking requests, so that the interface never waits for the network (`spawn_fetch_metadata`) |
 | One process per extension (planned) | The extension runner. If it crashes or hangs, only that process is stopped. |
 
 ## Data flows
 
-### Scanning a source (planned, Suivi 2)
+### Scanning a source
 
 1. The user adds a folder or an SMB share in the settings. A share's password goes to the system keyring, never to the database.
 2. The scanner lists the files in the source and compares each file's size and modification time with the library. Only new, changed and removed files are processed.
