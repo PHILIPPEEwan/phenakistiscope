@@ -4,8 +4,8 @@ This page is the map of Phenakistiscope: its components, how data moves between 
 
 The code has two parts so far:
 
-- `app/`: the TV app. It opens a fullscreen GTK 4 window and plays one video through libmpv.
-- `crates/media-library/`: the library code. It recognizes films and episodes from file names.
+- `app/`: the TV app. It opens a fullscreen GTK 4 window with a home, a library, a settings and a player screen, and plays videos through libmpv.
+- `crates/media-library/`: the library code. It recognizes films and episodes from file names, and finds the video files in a folder.
 
 Everything else on this page is **planned**, and marked as such.
 
@@ -55,7 +55,7 @@ flowchart LR
 
 | Component | Code | Status | Responsibility | Decision |
 | --- | --- | --- | --- | --- |
-| TV interface | `app/` | Planned: Suivi 2 and 3 | Home screen, library views, settings. Navigation with arrows, Enter and Back, with a visible focus. Applies the theme. | [ADR-0002](../adr/0002-rust-and-gtk4-for-the-tv-app.md) |
+| TV interface | `app/src/shell.rs`, `app/src/screens/` | **Exists**: the shell and its screens. Planned: the home rows, library views and source settings (Suivi 2), the theme (Suivi 3) | Home screen, library views, settings. Navigation with arrows, Enter and Back, with a visible focus. Applies the theme. See [TV interface](tv-interface.md). | [ADR-0002](../adr/0002-rust-and-gtk4-for-the-tv-app.md) |
 | Player | `app/src/player.rs`, `app/src/video_view.rs`, `app/src/tracks.rs`, `app/src/track_menu.rs` | **Exists** | Plays video and music through libmpv, with a choice of audio and subtitle tracks. Our GTK widgets draw on top of the video. See [Playback](playback.md). | [ADR-0003](../adr/0003-libmpv-render-api-in-a-gtk-gl-area.md) |
 | File-name recognition | `crates/media-library/src/filename.rs` | **Exists** | Finds the title, year, season and episode in a file name. | |
 | Library | `crates/media-library/` | Planned: Suivi 2 | Stores sources, media, metadata and the user's state (watched, favorites, resume positions) in SQLite. Caches images as files. | [ADR-0004](../adr/0004-sqlite-library-and-file-cache.md) |

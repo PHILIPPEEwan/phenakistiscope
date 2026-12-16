@@ -1,0 +1,191 @@
+/* The TV app's look. Everything is sized to be read from 3 metres away:
+ * large text, white on near black, and a focus that can't be missed. */
+
+window {
+  background-color: black;
+}
+
+/* Screens */
+
+.screen {
+  padding: 64px 96px;
+  background-color: #101418;
+  color: white;
+}
+
+.screen-heading {
+  font-size: 48px;
+  font-weight: bold;
+}
+
+.section-heading {
+  font-size: 32px;
+  font-weight: bold;
+}
+
+.screen-status {
+  font-size: 28px;
+}
+
+button.screen-button {
+  padding: 12px 32px;
+  background-color: #1f2630;
+  color: white;
+  border-radius: 12px;
+  font-size: 28px;
+}
+
+/* Home screen tiles */
+
+/* The theme paints buttons with a background image, which would hide the
+ * background colours below. */
+button.tile,
+button.screen-button,
+.dialog button {
+  background-image: none;
+}
+
+button.tile {
+  min-width: 360px;
+  min-height: 200px;
+  padding: 24px;
+  border-radius: 20px;
+  background-color: #1f2630;
+  color: white;
+}
+
+.tile-title {
+  font-size: 40px;
+  font-weight: bold;
+}
+
+.tile-caption {
+  font-size: 24px;
+  color: #c8d0da;
+}
+
+/* Lists */
+
+.media-list {
+  background-color: transparent;
+}
+
+.media-list row {
+  padding: 16px 24px;
+  border-radius: 12px;
+  color: white;
+}
+
+.row-title {
+  font-size: 30px;
+}
+
+.row-detail {
+  font-size: 22px;
+  color: #c8d0da;
+}
+
+/* The focus must be obvious from 3 metres away: a thick white outline and a
+ * lighter background, on every item that can take it. */
+button.tile:focus-visible,
+button.screen-button:focus-visible,
+.media-list row:focus-visible,
+.dialog button:focus-visible {
+  outline: 6px solid white;
+  outline-offset: 4px;
+  background-color: #3a4a60;
+}
+
+/* Rows fill their list, whose edges would cut an outline drawn outside. */
+.media-list row:focus-visible {
+  outline-offset: -6px;
+}
+
+/* Dialogs */
+
+.dialog-scrim {
+  background-color: rgba(0, 0, 0, 0.6);
+}
+
+.dialog {
+  min-width: 640px;
+  padding: 40px 48px;
+  border-radius: 20px;
+  background-color: rgba(24, 28, 34, 0.97);
+  color: white;
+  font-size: 28px;
+}
+
+.dialog .heading {
+  font-size: 40px;
+  font-weight: bold;
+}
+
+.dialog button {
+  min-width: 200px;
+  background-color: #2c3440;
+  color: white;
+  padding: 12px 32px;
+  border-radius: 12px;
+  font-size: 28px;
+}
+
+/* Player */
+
+/* The whole picture has the focus while a video plays: no outline on it. */
+.video:focus-visible {
+  outline: none;
+}
+
+.playback-status {
+  margin: 48px;
+  padding: 16px 28px;
+  border-radius: 12px;
+  background-color: rgba(0, 0, 0, 0.75);
+  color: white;
+  font-size: 32px;
+}
+
+/* Readable from across the room: large text, white on near black. */
+.track-menu {
+  margin: 48px;
+  padding: 24px 32px;
+  border-radius: 16px;
+  background-color: rgba(0, 0, 0, 0.85);
+  color: white;
+  font-size: 28px;
+}
+
+.track-menu .heading {
+  font-size: 32px;
+  font-weight: bold;
+}
+
+.track-menu checkbutton,
+.track-menu scale {
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+
+.track-menu scale {
+  min-width: 360px;
+}
+
+/* One choice per section, so round marks, sized for the text. */
+.track-menu check {
+  min-width: 24px;
+  min-height: 24px;
+  margin-right: 12px;
+  border-radius: 50%;
+}
+
+.track-menu scale value {
+  color: white;
+}
+
+.track-menu checkbutton:focus-visible,
+.track-menu scale:focus-visible {
+  outline: 4px solid white;
+  outline-offset: 2px;
+  background-color: rgba(255, 255, 255, 0.2);
+}

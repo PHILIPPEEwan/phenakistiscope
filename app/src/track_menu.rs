@@ -130,12 +130,9 @@ impl TrackMenu {
         }
     }
 
+    /// Hides the menu. The caller puts the focus back where it belongs.
     pub fn close(&self) {
-        let root = &self.inner.root;
-        root.set_visible(false);
-        if let Some(window) = root.root() {
-            window.set_focus(None::<&gtk::Widget>);
-        }
+        self.inner.root.set_visible(false);
     }
 
     /// Shows mpv's current tracks and subtitle adjustments.

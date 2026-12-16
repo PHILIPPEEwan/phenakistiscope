@@ -16,23 +16,39 @@ use std::sync::Arc;
 
 pub struct VideoView {
     area: gtk::GLArea,
+    renderer: Rc<RefCell<Option<Renderer>>>,
+    failed: Rc<Cell<bool>>,
 }
 
 impl VideoView {
-    /// `on_ready` runs once, when the video can first be drawn. mpv disables
-    /// video for any file loaded before that point.
-    pub fn new(player: &'static Player, on_ready: impl FnOnce() + 'static) -> Self {
+    /// `on_ready` runs each time the video can be drawn again: when the widget
+    /// first shows, and if it was taken off screen and back. mpv disables
+    /// video for any file loaded while the video can't be drawn.
+    ///
+    /// `on_failed` runs instead when the widget can't draw video at all, as
+    /// without OpenGL.
+    pub fn new(
+        player: &'static Player,
+        on_ready: impl Fn() + 'static,
+        on_failed: impl Fn() + 'static,
+    ) -> Self {
         let area = gtk::GLArea::builder()
             .auto_render(false)
             .hexpand(true)
             .vexpand(true)
+            // The video takes the focus while it plays, so that a screen
+            // reader names what is playing.
+            .focusable(true)
+            .accessible_role(gtk::AccessibleRole::Group)
+            .css_classes(["video"])
             .build();
         let renderer: Rc<RefCell<Option<Renderer>>> = Rc::default();
+        let failed: Rc<Cell<bool>> = Rc::default();
         let (frame_signal, frame_signalled) = async_channel::bounded(1);
 
-        let on_ready: Cell<Option<Box<dyn FnOnce()>>> = Cell::new(Some(Box::new(on_ready)));
         area.connect_realize({
             let renderer = Rc::clone(&renderer);
+            let failed = Rc::clone(&failed);
             move |area| {
                 area.make_current();
                 let created = match area.error() {
@@ -42,11 +58,14 @@ impl VideoView {
                 match created {
                     Ok(created) => {
                         *renderer.borrow_mut() = Some(created);
-                        if let Some(on_ready) = on_ready.take() {
-                            on_ready();
-                        }
+                        failed.set(false);
+                        on_ready();
                     }
-                    Err(error) => log::error!("cannot render video: {error:#}"),
+                    Err(error) => {
+                        log::error!("cannot render video: {error:#}");
+                        failed.set(true);
+                        on_failed();
+                    }
                 }
             }
         });
@@ -72,12 +91,13 @@ impl VideoView {
         });
 
         let area_ref = area.downgrade();
+        let frame_renderer = Rc::clone(&renderer);
         glib::spawn_future_local(async move {
             while frame_signalled.recv().await.is_ok() {
                 let Some(area) = area_ref.upgrade() else {
                     break;
                 };
-                if renderer
+                if frame_renderer
                     .borrow()
                     .as_ref()
                     .is_some_and(Renderer::has_new_frame)
@@ -87,11 +107,26 @@ impl VideoView {
             }
         });
 
-        Self { area }
+        Self {
+            area,
+            renderer,
+            failed,
+        }
     }
 
     pub fn widget(&self) -> &gtk::GLArea {
         &self.area
+    }
+
+    /// Whether mpv can draw into the widget now: media loaded before then
+    /// plays without video.
+    pub fn is_ready(&self) -> bool {
+        self.renderer.borrow().is_some()
+    }
+
+    /// Whether the last attempt to set up video drawing failed.
+    pub fn has_failed(&self) -> bool {
+        self.failed.get()
     }
 }
 

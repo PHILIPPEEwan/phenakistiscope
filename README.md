@@ -4,7 +4,7 @@
 
 A media center for the living room. It organises your films, series and music, plays them on the TV, and is controlled from your phone's browser, with nothing to install on the phone.
 
-> **Status:** early development. Today the app plays one video fullscreen, with remote-style keys. The media library, the phone remote and extensions are being built: see [What works today](#what-works-today).
+> **Status:** early development. Today the app opens fullscreen on a home screen, lists the videos of a folder and plays them, all with remote-style keys. The media library, the phone remote and extensions are being built: see [What works today](#what-works-today).
 
 ![A film playing fullscreen in Phenakistiscope, with the playback status drawn over the video](docs/images/playback-spike.webp)
 
@@ -15,6 +15,7 @@ A media center for the living room. It organises your films, series and music, p
 | Part | State | Planned for |
 | --- | --- | --- |
 | Playback of a video file through libmpv, fullscreen, with keyboard controls | Works | |
+| TV interface: home, library list, settings and player screens, navigated with the arrows, Enter and Back | Works | |
 | Recognition of films and episodes from file names | Works, with tests | |
 | Media library: scanning folders and network shares, metadata, offline cache | Planned | Suivi 2 |
 | Linux package (Flatpak) built by CI | Planned | Suivi 2 |
@@ -66,22 +67,29 @@ There is nothing to configure yet. Later, metadata fetching will need a TheMovie
 
 ## Run
 
-For now, the app plays a single video fullscreen. Any MP4, MKV or WebM file works. To try it with a free film, download the Sintel trailer (Blender Foundation, CC BY 3.0):
+The app opens fullscreen on its home screen. **Library** lists every video in your Videos folder and its subfolders; choose one with Enter to play it. Any MP4, MKV or WebM file works. To try it with a free film, download the Sintel trailer (Blender Foundation, CC BY 3.0) into your Videos folder:
 
 ```sh
-curl -LO https://download.blender.org/durian/trailer/sintel_trailer-480p.mp4
-./target/release/phenakistiscope sintel_trailer-480p.mp4
+curl -L -o ~/Videos/sintel_trailer-480p.mp4 https://download.blender.org/durian/trailer/sintel_trailer-480p.mp4
+./target/release/phenakistiscope
 ```
 
-During development, `cargo run -p phenakistiscope -- path/to/video.mkv` builds and runs in one step.
+To show other folders in the library, give them on the command line. A file given on the command line plays right away, and Back then leads to the home screen:
 
-| Key | Action |
-| --- | --- |
-| Space, Enter | Play / pause |
-| Left, Right | Seek 10 s back / forward |
-| Up, Down | Open the audio and subtitles menu |
-| F11 | Toggle fullscreen |
-| Escape, Backspace | Close the menu, or quit |
+```sh
+./target/release/phenakistiscope ~/Films ~/Series   # these folders in the library
+./target/release/phenakistiscope Film.mkv           # play this file first
+```
+
+During development, `cargo run -p phenakistiscope -- path/to/video.mkv` builds and runs in one step. `phenakistiscope --help` lists the options and keys.
+
+| Key | Everywhere | In the player |
+| --- | --- | --- |
+| Arrows | Move the focus | Left, Right: seek 10 s back / forward. Up, Down: open the audio and subtitles menu |
+| Enter | Choose the focused item | Play / pause |
+| Space | | Play / pause |
+| Escape, Backspace | Go back; on the home screen, asks before quitting | Close the menu, or stop and go back |
+| F11 | Toggle fullscreen | |
 
 Subtitle files next to the video, or in a `Subs` folder, load by themselves when their name contains the video's name (`Film.en.srt`, `Film - French.srt`). [Playback](docs/technical/playback.md) explains how it works.
 
