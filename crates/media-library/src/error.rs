@@ -14,6 +14,9 @@ pub enum Error {
     #[error("{0}")]
     InvalidSource(crate::sources::InvalidSource),
 
+    #[error("source {0} is no longer in the library")]
+    UnknownSource(crate::SourceId),
+
     #[error(
         "the library was created by a newer version of Phenakistiscope \
          (schema version {found}, this version knows up to {supported})"

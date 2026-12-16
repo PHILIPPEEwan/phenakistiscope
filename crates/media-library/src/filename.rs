@@ -20,7 +20,8 @@ pub enum Recognition {
     Unrecognized,
 }
 
-const VIDEO_EXTENSIONS: &[&str] = &[
+/// The extensions of the video files the library picks up, in lower case.
+pub(crate) const VIDEO_EXTENSIONS: &[&str] = &[
     "avi", "m4v", "mkv", "mov", "mp4", "mpeg", "mpg", "ogv", "ts", "webm", "wmv",
 ];
 
