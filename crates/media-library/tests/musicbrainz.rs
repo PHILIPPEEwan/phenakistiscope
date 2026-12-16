@@ -84,6 +84,7 @@ impl Fixture {
                 self.musicbrainz.clone(),
                 Duration::ZERO,
             )),
+            images: None,
         };
         self.library.fetch_metadata(&sources, &mut |_| {}).unwrap()
     }
